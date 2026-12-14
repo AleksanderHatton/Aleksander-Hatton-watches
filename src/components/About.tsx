@@ -11,15 +11,24 @@ export default function About() {
           <p className="kicker">{founder.jobTitle}</p>
           <h1>{founder.name}</h1>
         </div>
+        <img
+          className="founder-photo"
+          src="/media/leo-hatton.jpg"
+          alt={founder.name + ' seated beside a window overlooking the city at night'}
+          width="900"
+          height="1600"
+          fetchPriority="high"
+        />
         <div className="founder-story">
           <p>
-            Leo began buying and selling watches while studying at the University of Sheffield. He founded
-            Aleksander Hatton Watches to help first-time buyers find a pre‑owned watch at a fair price,
-            without the uncertainty of an online auction.
+            I started buying and selling watches while studying at the University of Sheffield. I founded
+            Aleksander Hatton Watches to help people buy their first watch without paying full retail or
+            taking a chance on an online auction.
           </p>
           <p>
-            Today, Leo oversees the selection, inspection and pricing of each watch. He works directly with
-            buyers to compare models, explain differences in condition and advise on fit and servicing.
+            I select, inspect and price each watch myself. If you’re deciding between two models, I’ll talk
+            you through the differences in condition, how each one will sit on your wrist and what to budget
+            for servicing.
           </p>
           <div className="actions">
             <a className="primary" href="/contact">

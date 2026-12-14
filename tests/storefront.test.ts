@@ -24,9 +24,9 @@ test('About tells the founder story and links to the shop without relying on liv
   assert.match(html.split('<footer')[1], /href="\/about" aria-current="page"/);
   assert.match(main, /<h1>Leo Aleksander Hatton<\/h1>/);
   assert.match(main, /Founder &amp; CEO/);
-  assert.match(main, /University of Sheffield/);
-  assert.doesNotMatch(html, /leo-hatton\.jpg|founder-photo/);
-  assert(!existsSync('public/media/leo-hatton.jpg'));
+  assert.match(main, /I started buying and selling watches while studying at the University of Sheffield/);
+  assert.match(main, /I founded Aleksander Hatton Watches/);
+  assert.match(main, /<img class="founder-photo" src="\/media\/leo-hatton\.jpg" alt="Leo Aleksander Hatton/);
   assert.match(main, /Marketing &amp; Photography/);
   assert.match(main, /Watch Buying &amp; Sales/);
   assert.match(main, /Canon EOS R with an RF 50mm/);
@@ -39,7 +39,7 @@ test('About tells the founder story and links to the shop without relying on liv
   }
   assert.doesNotMatch(main, /supabase\.co|href="\/watch\//);
   const photos = [...main.matchAll(/<img [^>]*src="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(photos.length, 3);
+  assert.equal(photos.length, 4);
   for (const src of photos) assert(src.startsWith('/media/') && existsSync('public' + src));
   for (const url of ['/contact', '/shop', '/sold-watches', '/sell-your-watch', firstGuide]) {
     assert(main.includes(`href="${url}"`));

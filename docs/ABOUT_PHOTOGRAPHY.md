@@ -1,5 +1,7 @@
 # About page photography
 
+Leo supplied the portrait in `public/media/leo-hatton.jpg`. The square frame shows the full width of the original photograph, including the city skyline.
+
 The Speedmaster in the guide banner is the licensed poster from the homepage film. See the [photography credits](https://ahwatches.com/policies/photography).
 
 The equipment photographs illustrate the work involved in presenting and assessing a watch. They do not establish shop ownership of the equipment or any brand affiliation. The site serves resized WebP copies with responsive framing. All visible branding and equipment details come from the photographs.

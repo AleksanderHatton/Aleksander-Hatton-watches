@@ -166,7 +166,7 @@ export function metadata(data: PageData) {
   }
   if (r.kind === 'about') {
     title = `${founder.name}, Founder & CEO | Aleksander Hatton Watches`;
-    description = `${founder.name} founded Aleksander Hatton Watches to help first-time buyers choose a pre-owned watch at a fair price, with advice on condition, fit and servicing.`;
+    description = 'I founded Aleksander Hatton Watches to help you choose your first pre-owned watch at a fair price, with clear advice on condition, fit and servicing.';
   }
   const names: Record<string, string> = {
     guides: 'Watch Guides',
