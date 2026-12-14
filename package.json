@@ -13,6 +13,7 @@
     "dev:full": "netlify dev"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
     "@supabase/supabase-js": "^2.107.0",
     "fast-xml-parser": "5.11.2",
     "lucide-react": "^0.546.0",

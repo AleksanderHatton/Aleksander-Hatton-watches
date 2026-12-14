@@ -1,0 +1,560 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Plus,
+  Play,
+  ZoomIn,
+  ZoomOut,
+  X,
+} from 'lucide-react';
+import {
+  budgets,
+  brandUrl,
+  enquiryUrl,
+  films,
+  firstGuide,
+  identity,
+  images,
+  money,
+  PAGE_SIZE,
+  slug,
+  watchUrl,
+  type PageData,
+} from '../shared/catalogue';
+import type { Watch } from '../types';
+import { Modal, Save } from './ShopShell';
+
+export function WatchCard({ watch: w }: { watch: Watch }) {
+  const photos = images(w);
+  const [preview, enter] = useState(false);
+  return (
+    <article className="watch-card">
+      <a href={watchUrl(w)} onPointerEnter={() => enter(true)} onFocus={() => enter(true)}>
+        <div className="card-image">
+          {photos[0] ? (
+            <img src={photos[0]} alt={identity(w)} width="600" height="600" loading="lazy" />
+          ) : (
+            <span>Photographs pending</span>
+          )}
+          {preview && photos[1] && (
+            <img
+              className="alternate"
+              src={photos[1]}
+              alt=""
+              onLoad={(e) => e.currentTarget.classList.add('loaded')}
+            />
+          )}
+          {w.status !== 'Available' && <span className="stock-badge">{w.status}</span>}
+        </div>
+        <div className="card-text">
+          <div>
+            <h3>{w.brand}</h3>
+            <p>{w.model}</p>
+          </div>
+          <strong>
+            {w.status === 'Sold' && <small>Last advertised</small>}
+            {money(w.price)}
+          </strong>
+        </div>
+        <p className="card-details">{[w.reference, w.year, w.caseSize].filter(Boolean).join('   ·   ')}</p>
+      </a>
+      <Save watch={w} />
+    </article>
+  );
+}
+function Grid({ watches }: { watches: Watch[] }) {
+  return (
+    <div className="watch-grid">
+      {watches.map((w) => (
+        <WatchCard watch={w} key={w.id} />
+      ))}
+    </div>
+  );
+}
+
+export function Catalogue({ data }: { data: PageData }) {
+  const r = data.route,
+    sold = r.path === '/sold-watches',
+    brand = data.brands.find((b) => slug(b) === r.brand);
+  const path = (next: Record<string, string> = {}, base = r.path) => {
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries({
+      q: r.query,
+      budget: r.budget,
+      sort: r.sort,
+      available: r.available ? '1' : '',
+      ...next,
+    }))
+      if (value) params.set(name, value);
+    return base + (params.size ? '?' + params.toString() : '');
+  };
+  const [navigating, start] = useState(false);
+  const locked = typeof window === 'undefined' || navigating;
+  useEffect(() => {
+    const reset = () => start(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+  const go = (href: string) => {
+    start(true);
+    window.location.assign(href);
+  };
+  const filtered = r.budget || r.query || r.brand || r.available || r.sort;
+  return (
+    <>
+      <div className="catalogue-title">
+        <h1>{sold ? 'Sold archive' : brand ? brand + ' watches' : 'Shop watches'}</h1>
+        <a className="inline-link" href={sold ? '/shop' : '/sold-watches'}>
+          {sold ? 'Shop current watches' : 'Sold archive'} <ArrowUpRight />
+        </a>
+      </div>
+      {sold && (
+        <p className="intro-text">
+          These watches have sold. See the original photos and ask us to find a similar one.
+        </p>
+      )}
+      <div className="tools">
+        <form className="search-input" action={r.path}>
+          <Search />
+          <input
+            type="search"
+            name="q"
+            defaultValue={r.query}
+            placeholder="Brand, model or reference"
+            aria-label="Search the collection"
+            maxLength={100}
+          />
+          {r.budget && <input type="hidden" name="budget" value={r.budget} />}
+          {r.sort && <input type="hidden" name="sort" value={r.sort} />}
+          {r.available && <input type="hidden" name="available" value="1" />}
+          <button className="icon-btn" aria-label="Search">
+            <ArrowRight />
+          </button>
+        </form>
+        {!sold && (
+          <div className="select">
+            <select
+              disabled={locked}
+              aria-label="Filter by brand"
+              value={r.path}
+              onChange={(e) => go(path({}, e.target.value))}
+            >
+              <option value="/shop">All brands</option>
+              {data.brands.map((b) => (
+                <option value={brandUrl(b)} key={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </div>
+        )}
+        <div className="select">
+          <select
+            disabled={locked}
+            aria-label="Filter by budget"
+            value={r.budget || ''}
+            onChange={(e) => go(path({ budget: e.target.value }))}
+          >
+            <option value="">All prices</option>
+            {budgets.map((b) => (
+              <option key={b.key} value={b.key}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown />
+        </div>
+        <div className="select">
+          <select
+            disabled={locked}
+            aria-label="Sort watches"
+            value={r.sort || ''}
+            onChange={(e) => go(path({ sort: e.target.value }))}
+          >
+            <option value="">Newest first</option>
+            <option value="low">Price, low to high</option>
+            <option value="high">Price, high to low</option>
+          </select>
+          <ChevronDown />
+        </div>
+      </div>
+      <div className="result-line">
+        <span role="status">
+          {navigating
+            ? 'Updating…'
+            : data.total +
+              ' watch' +
+              (data.total === 1 ? '' : 'es') +
+              (r.query ? ' matching “' + r.query + '”' : '')}
+        </span>
+        {!sold && (
+          <label>
+            <input
+              disabled={locked}
+              type="checkbox"
+              checked={Boolean(r.available)}
+              onChange={(e) => go(path({ available: e.target.checked ? '1' : '' }))}
+            />
+            In stock only
+          </label>
+        )}
+        {filtered && (
+          <a className="text-link" href={sold ? '/sold-watches' : '/shop'}>
+            Reset <X />
+          </a>
+        )}
+      </div>
+      {data.watches.length ? (
+        <Grid watches={data.watches} />
+      ) : (
+        <div className="empty-state">
+          <h2>No matching watches</h2>
+          <p>Try another price range or ask us to find a particular model.</p>
+          <div className="actions">
+            <a className="primary" href="/shop">
+              Browse all watches
+            </a>
+            <a className="secondary" href="/source-a-watch">
+              Source a watch
+            </a>
+          </div>
+        </div>
+      )}
+      {data.total > PAGE_SIZE && (
+        <nav className="pagination" aria-label="Catalogue pages">
+          {r.page > 1 && (
+            <a rel="prev" href={path({ page: String(r.page - 1) })}>
+              <ArrowLeft /> Previous
+            </a>
+          )}
+          <span>
+            Page {r.page} of {Math.ceil(data.total / PAGE_SIZE)}
+          </span>
+          {r.page * PAGE_SIZE < data.total && (
+            <a rel="next" href={path({ page: String(r.page + 1) })}>
+              Next <ArrowRight />
+            </a>
+          )}
+        </nav>
+      )}
+      <div className="end-note">
+        <h2>Need a hand choosing?</h2>
+        <a className="inline-link" href={firstGuide}>
+          First watch guide <ArrowRight />
+        </a>
+      </div>
+    </>
+  );
+}
+
+function Gallery({ watch: w }: { watch: Watch }) {
+  const photos = images(w);
+  const [index, set] = useState(0);
+  const [large, open] = useState(false);
+  const [showFilm, screen] = useState(false);
+  const film = films.find((f) => f.id === w.id && w.reference.toUpperCase() === f.ref.toUpperCase());
+  const [zoomed, zoom] = useState(false);
+  const [origin, focus] = useState('50% 50%');
+  const finger = useRef([0, 0]);
+  const thumbs = useRef<HTMLDivElement>(null);
+  const current = index < photos.length ? index : 0;
+  function move(delta: number) {
+    set((i) => (i + delta + photos.length) % photos.length);
+    zoom(false);
+  }
+  useEffect(() => {
+    const strip = thumbs.current,
+      btn = strip?.children[current] as HTMLElement | undefined;
+    if (!strip || !btn) return;
+    strip.scrollTo({ left: btn.offsetLeft + btn.offsetWidth / 2 - strip.clientWidth / 2 });
+  }, [current]);
+  if (!photos.length) return <p className="empty-state">Contact us for photographs of this watch.</p>;
+  function stage(full: boolean) {
+    const magnify = full && zoomed;
+    return (
+      <div
+        className={'stage' + (magnify ? ' magnify' : '')}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            move(e.key === 'ArrowRight' ? 1 : -1);
+          }
+        }}
+        onTouchStart={(e) => {
+          finger.current = [e.touches[0].clientX, e.touches[0].clientY];
+        }}
+        onTouchEnd={(e) => {
+          const dx = e.changedTouches[0].clientX - finger.current[0],
+            dy = e.changedTouches[0].clientY - finger.current[1];
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) move(dx > 0 ? -1 : 1);
+        }}
+      >
+        <button
+          className="main-image"
+          aria-label={full ? (magnify ? 'Zoom out' : 'Zoom in') : 'Enlarge photograph'}
+          data-focus
+          onClick={(e) => {
+            if (!full) {
+              open(true);
+              return;
+            }
+            const box = e.currentTarget.getBoundingClientRect();
+            focus(
+              e.detail
+                ? (100 * (e.clientX - box.left)) / box.width +
+                    '% ' +
+                    (100 * (e.clientY - box.top)) / box.height +
+                    '%'
+                : '50% 50%',
+            );
+            zoom(!zoomed);
+          }}
+        >
+          <img
+            key={photos[current]}
+            style={{ transformOrigin: magnify ? origin : undefined }}
+            src={photos[current]}
+            alt={identity(w) + ' – photograph ' + (current + 1)}
+            width="1200"
+            height="1200"
+            fetchPriority="high"
+          />
+          <span className="round">{magnify ? <ZoomOut /> : <ZoomIn />}</span>
+        </button>
+        {photos.length > 1 && (
+          <>
+            <button className="round prev" aria-label="Previous photo" onClick={() => move(-1)}>
+              <ChevronLeft />
+            </button>
+            <button className="round next" aria-label="Next photo" onClick={() => move(1)}>
+              <ChevronRight />
+            </button>
+            <span aria-live="polite" className="count">
+              {current + 1} / {photos.length}
+            </span>
+          </>
+        )}
+        {!full && film && (
+          <button className="play-detail" onClick={() => screen(true)}>
+            <Play fill="currentColor" />
+            View film
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <section className="gallery" aria-label="Watch photographs">
+      {stage(false)}
+      <div className="thumbs" ref={thumbs}>
+        {photos.map((url, i) => (
+          <button
+            key={url}
+            aria-label={'Show photograph ' + (i + 1)}
+            aria-pressed={i === current}
+            onClick={() => set(i)}
+          >
+            <img src={url} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      {showFilm && film && (
+        <Modal
+          styleName="lightbox detail-player"
+          title={film.name + ' · ' + film.ref}
+          close={() => screen(false)}
+        >
+          <video
+            preload="none"
+            controls
+            muted
+            autoPlay
+            playsInline
+            aria-label={'Close-up of ' + film.name + ' ' + film.ref}
+            poster={'/media/' + film.file + '.webp'}
+            src={'/media/' + film.file + '.mp4'}
+          />
+          <p>Created from photographs of this watch. See the gallery for its condition.</p>
+        </Modal>
+      )}
+      {large && (
+        <Modal
+          styleName="lightbox"
+          title={w.brand + ' ' + w.model}
+          close={() => {
+            open(false);
+            zoom(false);
+          }}
+        >
+          {stage(true)}
+        </Modal>
+      )}
+    </section>
+  );
+}
+function WatchNotes({ text }: { text: string }) {
+  if (!text) return <p>Ask us for more information about this watch.</p>;
+  return (
+    <>
+      {text
+        .split(/(?:^|\n)\s*•\s*/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((part, i) => {
+          const pair = part.match(/^([^:\n]{2,30}):\s*([\s\S]*)$/);
+          return (
+            <p key={i} className="preserve-lines">
+              {pair ? (
+                <>
+                  <strong>{pair[1]}</strong>
+                  {pair[2]}
+                </>
+              ) : (
+                part
+              )}
+            </p>
+          );
+        })}
+    </>
+  );
+}
+export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) => void }) {
+  const w = data.watch!,
+    sold = w.status === 'Sold',
+    available = w.status === 'Available';
+  const included = (v: string) => (v === 'Yes' ? 'Included' : v === 'No' ? 'Not included' : 'Not confirmed');
+  return (
+    <>
+      <nav className="crumb" aria-label="Breadcrumb">
+        <a href={sold ? '/sold-watches' : '/shop'}>{sold ? 'Sold archive' : 'Shop watches'}</a> /{' '}
+        <a href={brandUrl(w.brand)}>{w.brand}</a> / <span>{w.reference || w.model}</span>
+      </nav>
+      <div className="product-layout">
+        <Gallery watch={w} />
+        <section className="product-info">
+          <div className="status-line">
+            <span className={'status ' + (available ? 'available' : '')}>
+              {available ? 'Available to buy' : sold ? 'This example has sold' : 'This example is reserved'}
+            </span>
+            <Save watch={w} />
+          </div>
+          <h1>{identity(w)}</h1>
+          <p className="hint">
+            {[w.year, w.caseSize, w.movement, w.condition && w.condition + ' condition']
+              .filter(Boolean)
+              .join('  ·  ')}
+          </p>
+          <div className="price">
+            {sold && <span>Last advertised at </span>}
+            {money(w.price)}
+          </div>
+          <div className="stack">
+            {available ? (
+              <button className="primary" onClick={() => onBuy?.(w)}>
+                Buy this watch <ArrowRight />
+              </button>
+            ) : (
+              <a className="primary" href={enquiryUrl('source', w)}>
+                Find another like this <ArrowRight />
+              </a>
+            )}
+            <a className="secondary" href={enquiryUrl('contact', w)}>
+              Ask about this watch
+            </a>
+          </div>
+          <div className="policy-links">
+            <a href="/policies/shipping">Delivery</a>
+            <a href="/policies/returns">Returns</a>
+            <a href="/policies/warranty">Warranty</a>
+          </div>
+          <noscript>Enable JavaScript to buy or use the enquiry link above.</noscript>
+          <details open>
+            <summary>
+              Watch details <Plus />
+            </summary>
+            <dl className="specs">
+              {[
+                ['Reference', w.reference],
+                ['Year', w.year],
+                ['Condition', w.condition],
+                ['Box', included(w.box)],
+                ['Papers', included(w.papers)],
+                ['Movement', w.movement],
+                ['Case size', w.caseSize],
+                ['Dial', w.dialColour],
+                ['Material', w.material],
+              ]
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          </details>
+          <details open>
+            <summary>
+              Description and condition <Plus />
+            </summary>
+            <WatchNotes text={w.description} />
+          </details>
+          {w.serviceNotes && (
+            <details open>
+              <summary>
+                Service and inspection <Plus />
+              </summary>
+              <p>{w.serviceNotes}</p>
+            </details>
+          )}
+          {w.warrantyNotes && (
+            <details open>
+              <summary>
+                Warranty <Plus />
+              </summary>
+              <p>{w.warrantyNotes}</p>
+            </details>
+          )}
+          <details>
+            <summary>
+              Will it fit my wrist? <Plus />
+            </summary>
+            <p>
+              Measure around your wrist with a strip of paper and a ruler.{' '}
+              <a className="text-link" href={enquiryUrl('contact', w)}>
+                Send us your measurement
+              </a>{' '}
+              and we can check the strap or bracelet on this watch.
+            </p>
+          </details>
+          <p className="stock-id">Stock ID {w.id}</p>
+          <a className="inline-link" href={enquiryUrl('sell', w)}>
+            Sell a similar watch <ArrowRight />
+          </a>
+        </section>
+      </div>
+      <section className="block-space related">
+        <div className="title-row">
+          <h2>More from {w.brand}</h2>
+          <a className="inline-link" href={brandUrl(w.brand)}>
+            Browse brand <ArrowRight />
+          </a>
+        </div>
+        {data.watches.length ? (
+          <Grid watches={data.watches} />
+        ) : (
+          <a className="text-link" href={enquiryUrl('source', w)}>
+            Ask us to find another {w.brand}
+          </a>
+        )}
+      </section>
+    </>
+  );
+}
