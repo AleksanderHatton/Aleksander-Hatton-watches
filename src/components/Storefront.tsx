@@ -16,6 +16,22 @@ function FilmCredits() {
   return (
     <div className="photo-rights">
       <section>
+        <h2>Behind the scenes</h2>
+        <p>
+          Anastassia Anufrieva photographed the{' '}
+          <a href="https://unsplash.com/photos/ZYV7fSpeffI">Canon EOS R</a>. The photograph is available
+          under the <a href="https://unsplash.com/license">Unsplash Licence</a>.
+        </p>
+        <p>
+          Whispyhistory photographed the{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Bergeon_rotating_screwdrivers_for_watches.jpg">
+            Bergeon screwdriver set
+          </a>{' '}
+          and released the photograph under{' '}
+          <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
+        </p>
+      </section>
+      <section>
         <h2>Omega Speedmaster Professional</h2>
         <p>
           Daniel Zimmermann photographed the same Moonwatch in{' '}

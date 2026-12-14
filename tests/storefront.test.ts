@@ -27,6 +27,14 @@ test('About tells the founder story and links to the shop without relying on liv
   assert.match(main, /university in Sheffield/);
   assert.match(main, /Marketing &amp; Photography/);
   assert.match(main, /Watch Buying &amp; Sales/);
+  assert.match(main, /Canon EOS R with an RF 50mm/);
+  assert.match(main, /Bergeon watchmaker’s screwdrivers/);
+  const credits = renderToStaticMarkup(
+    React.createElement(Storefront, { data: emptyPage('/policies/photography') }),
+  );
+  for (const credit of ['Anastassia Anufrieva', 'Whispyhistory', 'unsplash.com/license', 'CC0 1.0']) {
+    assert(credits.includes(credit));
+  }
   assert.doesNotMatch(main, /supabase\.co|href="\/watch\//);
   const photos = [...main.matchAll(/<img [^>]*src="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(photos.length, 4);

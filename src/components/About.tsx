@@ -49,7 +49,13 @@ export default function About() {
         <div className="about-work">
           <section>
             <div className="work-photo">
-              <img src="/media/camera-desk.webp" alt="" width="1448" height="1086" loading="lazy" />
+              <img
+                src="/media/camera-desk.webp"
+                alt="Canon EOS R with an RF 50mm F1.8 STM lens"
+                width="1600"
+                height="1200"
+                loading="lazy"
+              />
             </div>
             <h3>Marketing &amp; Photography</h3>
             <p>
@@ -63,7 +69,14 @@ export default function About() {
           </section>
           <section>
             <div className="work-photo">
-              <img src="/media/watch-bench.webp" alt="" width="1448" height="1086" loading="lazy" />
+              <img
+                className="tool-stand"
+                src="/media/watch-bench.webp"
+                alt="Bergeon watchmaker’s screwdrivers on a rotating stand"
+                width="1500"
+                height="2000"
+                loading="lazy"
+              />
             </div>
             <h3>Watch Buying &amp; Sales</h3>
             <p>

@@ -2827,7 +2827,10 @@ details p strong {
 }
 .work-photo {
   width: 100%;
-  aspect-ratio: 1.66;
+  aspect-ratio: 1.5;
+}
+.work-photo .tool-stand {
+  object-position: 50% 75%;
 }
 .work-photo img,
 .about-guide img {
