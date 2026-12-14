@@ -37,7 +37,7 @@ export default function Footer({ setView, openPolicies }: FooterProps) {
               </span>
             </div>
             <p className="text-xs text-zinc-500 leading-relaxed max-w-sm">
-              Established in Sheffield in 2025. Aleksander Hatton helps clients buy, sell, value, and source watches across a wide range of brands and price points. Working, broken, damaged and non-running watches are welcome for valuation.
+              Established in Sheffield in 2025. Aleksander Hatton helps clients buy, sell and value watches across a wide range of brands and price points. Working, broken, damaged and non-running watches are welcome for valuation.
             </p>
             <div className="flex items-center space-x-4">
               <a 
@@ -79,11 +79,6 @@ export default function Footer({ setView, openPolicies }: FooterProps) {
               <li>
                 <button onClick={() => handleLinkClick('valuation')} className="hover:text-zinc-950 font-medium transition-colors duration-200 cursor-pointer">
                   Sell Your Watch / Valuations
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleLinkClick('source')} className="hover:text-zinc-950 font-medium transition-colors duration-200 cursor-pointer">
-                  Source a Timepiece
                 </button>
               </li>
               <li>

@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  emptyPage,
+  metadata,
+  routeFor,
+  films,
+  careGuide,
+  firstGuide,
+  staticPaths,
+} from '../src/shared/catalogue';
+import Storefront from '../src/components/Storefront';
+import { loadPage } from '../netlify/functions/_catalogue';
+
+test('catalogue links preserve only recognised budgets, availability and sort options', () => {
+  const path = '/shop/tag-heuer?budget=200-500&available=1&sort=low&q=TAG+Heuer';
+  const route = routeFor(path);
+  assert.equal(route.brand, 'tag-heuer');
+  assert.equal(route.budget, '200-500');
+  assert.equal(route.available, true);
+  assert.equal(route.sort, 'low');
+  assert.equal(route.query, 'TAG Heuer');
+  assert.equal(metadata(emptyPage(path)).noindex, true);
+  const invalid = routeFor('/sold-watches?budget=-10&sort=bad&available=1');
+  assert.equal(invalid.available, false);
+  assert.equal(invalid.budget, undefined);
+  assert.equal(invalid.sort, undefined);
+});
+test('all three films work independently of stock and have no product links', () => {
+  const html = renderToStaticMarkup(React.createElement(Storefront, { data: emptyPage('/') }));
+  const hero = html.split('aria-label="Featured watches"')[1].split('</section>')[0];
+  assert.equal(films.length, 3);
+  for (const film of films) {
+    assert(!('id' in film));
+    for (const ext of ['mp4', 'webp']) {
+      const file = '/media/' + film.file + '.' + ext;
+      assert(existsSync('public' + file));
+      assert(hero.includes(file));
+    }
+  }
+  assert.equal(hero.match(/<a /g)?.length, 2);
+  assert(hero.includes(firstGuide));
+  assert(hero.includes('/shop?budget=first'));
+  assert(!hero.includes('href="/watch/'));
+  assert(html.includes('£2,000+'));
+});
+test('sourcing is retired and both guides are discoverable before JavaScript loads', () => {
+  for (const path of ['/source', '/source-a-watch']) assert.equal(routeFor(path).redirect, '/shop');
+  assert(!staticPaths.includes('/source-a-watch'));
+  for (const path of [firstGuide, careGuide]) {
+    assert(staticPaths.includes(path));
+    const html = renderToStaticMarkup(React.createElement(Storefront, { data: emptyPage(path) }));
+    assert.doesNotMatch(html, /source-a-watch|ask us to find|source a watch/i);
+    if (path === careGuide) {
+      assert(html.includes('£4.17'));
+      assert(html.includes('six to eight years'));
+      assert(html.includes('Does it need polishing?'));
+    } else {
+      assert(html.includes('Quartz or automatic?'));
+      assert(html.includes('Width across your wrist'));
+      assert(html.includes(careGuide));
+    }
+  }
+});
+test('home, £200 and up, and £2,000+ have no upper limit and other bands stay bounded', async () => {
+  const calls: unknown[][] = [];
+  const query: any = {};
+  for (const name of ['select', 'order', 'gte', 'lte', 'eq', 'in', 'or'])
+    query[name] = (...args: unknown[]) => {
+      calls.push([name, ...args]);
+      return query;
+    };
+  query.range = async (_start: number, end: number) => ({
+    data: end === 999 ? [{ brand: 'Longines', id: 'example', status: 'Sold' }] : [],
+    count: 0,
+  });
+  const db = { from: () => query } as any;
+  await loadPage('/', db);
+  assert.deepEqual(
+    calls.filter(([name]) => ['gte', 'lte', 'in'].includes(String(name))),
+    [
+      ['gte', 'price', 200],
+      ['in', 'status', ['Available']],
+    ],
+  );
+  for (const [queryString, min, max] of [
+    ['first', 200, undefined],
+    ['2000-plus', 2000, undefined],
+    ['1000-2000', 1000, 2000],
+    ['200-500', 200, 500],
+  ] as const) {
+    calls.length = 0;
+    await loadPage('/shop?budget=' + queryString, db);
+    assert.deepEqual(
+      calls.find(([name]) => name === 'gte'),
+      ['gte', 'price', min],
+    );
+    assert.deepEqual(
+      calls.find(([name]) => name === 'lte'),
+      max !== undefined ? ['lte', 'price', max] : undefined,
+    );
+  }
+  calls.length = 0;
+  await loadPage('/shop?sort=low&q=TAG+CV2014', db);
+  assert.equal(calls.filter(([name]) => name === 'or').length, 2);
+  assert(!calls.some(([name]) => name === 'gte' || name === 'lte'));
+  assert.deepEqual(
+    calls.find(([name, key]) => name === 'order' && key === 'price'),
+    ['order', 'price', { ascending: true }],
+  );
+});
