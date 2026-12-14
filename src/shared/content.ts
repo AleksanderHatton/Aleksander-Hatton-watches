@@ -2,7 +2,6 @@
 export const founder = {
   name: 'Leo Aleksander Hatton',
   jobTitle: 'Founder & CEO',
-  photo: '/media/leo-hatton.jpg',
 };
 
 export const buyingBrands: Record<string, { name: string; models: string; detail: string }> = {
@@ -33,7 +32,7 @@ export const buyingBrands: Record<string, { name: string; models: string; detail
 };
 export const guides: Record<string, { title: string; summary: string; sections: [string, string][] }> = {
   'your-first-watch': {
-    title: 'Your first watch',
+    title: 'First watch guide',
     summary:
       'Picture a normal Tuesday. What are you wearing, where are you going and what would you like to see when you look at your wrist?',
     sections: [
@@ -64,7 +63,7 @@ export const guides: Record<string, { title: string; summary: string; sections: 
     ],
   },
   'owning-a-watch': {
-    title: 'After you buy',
+    title: 'Aftercare',
     summary:
       'Most watches go years between full services. Day to day, a good fit and a quick wipe with a soft cloth go a long way.',
     sections: [
@@ -187,7 +186,7 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
     paragraphs: [
       'The homepage, About page and first watch guide feature photographs of real watches. For the exact watch, its condition and what comes with it, see the photographs in each listing.',
       'We cropped and colour graded the photographs, added camera movement and edited them into short films. The credits and licences below also cover the still frames from those films.',
-      'Leo supplied his portrait for the About page. The equipment photographs illustrate the work behind each listing. They were taken by the photographers credited below.',
+      'The equipment photographs on the About page illustrate the work behind each listing. They were taken by the photographers credited below.',
     ],
   },
 };

@@ -24,7 +24,9 @@ test('About tells the founder story and links to the shop without relying on liv
   assert.match(html, /href="\/about" aria-current="page"/);
   assert.match(main, /<h1>Leo Aleksander Hatton<\/h1>/);
   assert.match(main, /Founder &amp; CEO/);
-  assert.match(main, /university in Sheffield/);
+  assert.match(main, /University of Sheffield/);
+  assert.doesNotMatch(html, /leo-hatton\.jpg|founder-photo/);
+  assert(!existsSync('public/media/leo-hatton.jpg'));
   assert.match(main, /Marketing &amp; Photography/);
   assert.match(main, /Watch Buying &amp; Sales/);
   assert.match(main, /Canon EOS R with an RF 50mm/);
@@ -37,7 +39,7 @@ test('About tells the founder story and links to the shop without relying on liv
   }
   assert.doesNotMatch(main, /supabase\.co|href="\/watch\//);
   const photos = [...main.matchAll(/<img [^>]*src="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(photos.length, 4);
+  assert.equal(photos.length, 3);
   for (const src of photos) assert(src.startsWith('/media/') && existsSync('public' + src));
   for (const url of ['/contact', '/shop', '/sold-watches', '/sell-your-watch', firstGuide]) {
     assert(main.includes(`href="${url}"`));
@@ -47,10 +49,32 @@ test('About tells the founder story and links to the shop without relying on liv
   const org = graph.find((entry) => entry['@type'] === 'Organization');
   assert.equal(org.founder.name, 'Leo Aleksander Hatton');
   assert.equal(org.founder.jobTitle, 'Founder & CEO');
-  assert.equal(org.founder.image, data.origin + photos[0]);
+  assert(!('image' in org.founder));
   assert.equal(graph.find((entry) => entry['@type'] === 'AboutPage').about['@id'], org['@id']);
   assert(metadata(data).title.includes(org.founder.name));
   assert.equal(metadata(data).canonical, data.origin + '/about');
+});
+
+test('the main navigation groups buying advice and aftercare under Guides', () => {
+  const page = (path: string) =>
+    renderToStaticMarkup(React.createElement(Storefront, { data: emptyPage(path) }));
+  for (const path of ['/', '/shop', '/about', '/watch-guides', firstGuide, careGuide]) {
+    const html = page(path);
+    const nav = html.split('aria-label="Main navigation"')[1].split('</nav>')[0];
+    assert.equal(nav.match(/href="\/watch-guides"/g)?.length, 1);
+    assert(!nav.includes(careGuide) && !nav.includes(firstGuide));
+    if (path === firstGuide || path === careGuide) {
+      assert.match(nav, /href="\/watch-guides" aria-current="location"/);
+    }
+    assert(html.split('<footer')[1].includes(careGuide));
+  }
+  const index = page('/watch-guides').split('<main')[1].split('</main>')[0];
+  assert.deepEqual(
+    [...index.matchAll(/<a href="([^"]+)"/g)].slice(0, 2).map((link) => link[1]),
+    [firstGuide, careGuide],
+  );
+  assert.match(index, /<h2>First watch guide<\/h2>/);
+  assert.match(index, /<h2>Aftercare<\/h2>/);
 });
 
 test('catalogue links preserve only recognised budgets, availability and sort options', () => {

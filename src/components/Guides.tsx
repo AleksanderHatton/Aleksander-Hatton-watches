@@ -306,7 +306,7 @@ export default function Guides({ article }: { article?: string }) {
       <>
         <div className="intro">
           <h1>Watch guides</h1>
-          <p>From trying a size to planning your first service.</p>
+          <p>Choose your first watch and learn how to look after it.</p>
         </div>
         <div className="guide-list">
           {Object.entries(guides).map(([key, g]) => (

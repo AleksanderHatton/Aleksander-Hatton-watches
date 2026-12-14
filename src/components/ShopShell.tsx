@@ -1,6 +1,15 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronDown, Heart, Menu, Search, UserRound, X } from 'lucide-react';
-import { budgets, firstGuide, identity, images, money, watchUrl, type PageData } from '../shared/catalogue';
+import {
+  budgets,
+  careGuide,
+  firstGuide,
+  identity,
+  images,
+  money,
+  watchUrl,
+  type PageData,
+} from '../shared/catalogue';
 import { policies } from '../shared/content';
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, WHATSAPP_URL } from '../lib/contact';
 import type { Watch } from '../types';
@@ -265,14 +274,22 @@ export function PriceLinks() {
     </div>
   );
 }
-const links = [
+const shopLinks = [
   ['/shop', 'Shop watches'],
   ['/sell-your-watch', 'Sell your watch'],
-  ['/watch-guides/owning-a-watch', 'Aftercare'],
+];
+const footerLinks = [
+  ...shopLinks,
+  [careGuide, 'Aftercare'],
   [firstGuide, 'First watch guide'],
   ['/watch-guides', 'All guides'],
   ['/sold-watches', 'Sold archive'],
+];
+const menuLinks = [
+  ...shopLinks,
+  ['/watch-guides', 'Guides'],
   ['/about', 'About us'],
+  ['/sold-watches', 'Sold archive'],
   ['/contact', 'Contact'],
   ['/account', 'Account'],
 ];
@@ -291,6 +308,8 @@ function Logo({ dark = false }: { dark?: boolean }) {
 type Drawer = 'Search watches' | 'Saved watches' | 'Menu';
 function Header({ data }: { data: PageData }) {
   const home = data.route.kind === 'home';
+  const guideState =
+    data.route.kind === 'guides' ? 'page' : data.route.kind === 'guide' ? 'location' : undefined;
   const [collapsed, setCollapsed] = useState(false);
   const [shop, setShop] = useState(false);
   const [drawer, open] = useState<Drawer | null>(null);
@@ -362,9 +381,12 @@ function Header({ data }: { data: PageData }) {
                 <PriceLinks />
               </div>
             </div>
-            <a href="/sell-your-watch">Sell</a>
-            <a href="/watch-guides">Guides</a>
-            <a href="/watch-guides/owning-a-watch">Aftercare</a>
+            <a href="/sell-your-watch" aria-current={data.route.kind === 'sell' ? 'page' : undefined}>
+              Sell
+            </a>
+            <a href="/watch-guides" aria-current={guideState}>
+              Guides
+            </a>
             <a href="/about" aria-current={data.route.kind === 'about' ? 'page' : undefined}>
               About
             </a>
@@ -400,8 +422,14 @@ function Header({ data }: { data: PageData }) {
         <Modal title={drawer} close={() => open(null)}>
           {drawer === 'Menu' ? (
             <nav className="mobile-links">
-              {links.map(([href, title]) => (
-                <a href={href} key={href} aria-current={data.route.path === href ? 'page' : undefined}>
+              {menuLinks.map(([href, title]) => (
+                <a
+                  href={href}
+                  key={href}
+                  aria-current={
+                    href === '/watch-guides' ? guideState : data.route.path === href ? 'page' : undefined
+                  }
+                >
                   {title}
                   <ArrowUpRight />
                 </a>
@@ -463,7 +491,7 @@ export default function ShopShell({ data, children }: { data: PageData; children
               </div>
               <div>
                 <h3>Watches</h3>
-                {links.slice(0, 6).map(([url, label]) => (
+                {footerLinks.map(([url, label]) => (
                   <a key={url} href={url}>
                     {label}
                   </a>

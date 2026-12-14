@@ -1,6 +1,6 @@
 # About page photography
 
-Leo supplied the founder portrait. The page frames the original photograph in a square, with identifying file metadata removed. The Speedmaster in the guide banner is the licensed poster from the homepage film. See the [photography credits](https://ahwatches.com/policies/photography).
+The Speedmaster in the guide banner is the licensed poster from the homepage film. See the [photography credits](https://ahwatches.com/policies/photography).
 
 The equipment photographs illustrate the work involved in presenting and assessing a watch. They do not establish shop ownership of the equipment or any brand affiliation. The site serves resized WebP copies with responsive framing. All visible branding and equipment details come from the photographs.
 

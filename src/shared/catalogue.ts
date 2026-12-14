@@ -165,8 +165,8 @@ export function metadata(data: PageData) {
     description = guides[r.key!].summary;
   }
   if (r.kind === 'about') {
-    title = `Meet ${founder.name} | Aleksander Hatton Watches`;
-    description = `Meet ${founder.name}, founder and CEO of Aleksander Hatton Watches. Discover how buying and selling watches at university inspired a shop for first-time buyers.`;
+    title = `${founder.name}, Founder & CEO | Aleksander Hatton Watches`;
+    description = `${founder.name} founded Aleksander Hatton Watches to help first-time buyers choose a pre-owned watch at a fair price, with advice on condition, fit and servicing.`;
   }
   const names: Record<string, string> = {
     guides: 'Watch Guides',
@@ -201,7 +201,6 @@ export function schema(data: PageData) {
         '@type': 'Person',
         name: founder.name,
         jobTitle: founder.jobTitle,
-        image: data.origin + founder.photo,
       },
     }),
   };
