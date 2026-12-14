@@ -27,32 +27,22 @@ export function images(w: Watch) {
     ),
   ];
 }
-export const enquiryUrl = (kind: 'sell' | 'source' | 'contact', w: Watch) =>
-  `${kind === 'sell' ? '/sell-your-watch' : kind === 'source' ? '/source-a-watch' : '/contact'}?${new URLSearchParams({ brand: w.brand, model: w.model, reference: w.reference, stock: w.id })}`;
-// Each editorial film is bound to the individual example that supplied its dial photograph.
-// Prices and whether a watch can be bought always come from the live product page.
+export const enquiryUrl = (kind: 'sell' | 'contact', w: Watch) =>
+  `${kind === 'sell' ? '/sell-your-watch' : '/contact'}?${new URLSearchParams({ brand: w.brand, model: w.model, reference: w.reference, stock: w.id })}`;
+// Editorial models have no stock IDs. A film never implies that a particular watch is available.
 export const films = [
-  { file: 'carrera', name: 'TAG Heuer Carrera', ref: 'CV2014', id: 'a3cbd387-f78e-454c-bdf3-460eba9bf217' },
-  {
-    file: 'aquaracer',
-    name: 'TAG Heuer Aquaracer',
-    ref: 'CAF7010',
-    id: '3c192f17-04f4-4908-a286-dd475b91ab70',
-  },
-  {
-    file: 'hydroconquest',
-    name: 'Longines HydroConquest',
-    ref: 'L3.741.4',
-    id: 'be8eca85-d6ab-4bc7-9912-d74bf5805b9f',
-  },
+  { file: 'speedmaster', name: 'Omega Speedmaster Racing', ref: '326.30.40.50.01.001' },
+  { file: 'conquest', name: 'Longines Conquest', ref: 'L3.720.4.92.6' },
+  { file: 'formula-1', name: 'TAG Heuer Formula 1', ref: 'WAZ101A.FC8305' },
 ];
-
-export const budgets = [
-  { key: 'first', label: '£200 – £2,000', min: 200, max: 2000 },
+export const budgets: { key: string; label: string; min: number; max?: number }[] = [
+  { key: 'first', label: '£200 and up', min: 200 },
   { key: '200-500', label: '£200 – £500', min: 200, max: 500 },
   { key: '500-1000', label: '£500 – £1,000', min: 500, max: 1000 },
   { key: '1000-2000', label: '£1,000 – £2,000', min: 1000, max: 2000 },
+  { key: '2000-plus', label: '£2,000+', min: 2000 },
 ];
+export const careGuide = '/watch-guides/owning-a-watch';
 export const firstGuide = '/watch-guides/your-first-watch';
 export interface Route {
   budget?: string;
@@ -74,7 +64,8 @@ export function routeFor(input: string): Route {
     '/valuation': '/sell-your-watch',
     '/sell': '/sell-your-watch',
     '/watch-valuation': '/sell-your-watch',
-    '/source': '/source-a-watch',
+    '/source': '/shop',
+    '/source-a-watch': '/shop',
     '/index.html': '/',
   };
   const page = Math.max(1, Math.min(100000, Number.parseInt(u.searchParams.get('page') || '1', 10) || 1));
@@ -104,7 +95,6 @@ export function routeFor(input: string): Route {
   if (path.split('/').length === 3 && path.startsWith('/policies/') && policies[path.split('/')[2]])
     return { ...base, kind: 'policy', key: path.split('/')[2] };
   const kinds: Record<string, string> = {
-    '/source-a-watch': 'source',
     '/contact': 'contact',
     '/about': 'about',
     '/account': 'account',
@@ -114,7 +104,6 @@ export function routeFor(input: string): Route {
 }
 export interface PageData {
   route: Route;
-  featuredStatus?: Record<string, Watch['status']>;
   origin: string;
   watches: Watch[];
   watch?: Watch;
@@ -136,7 +125,7 @@ export function metadata(data: PageData) {
   const { route: r, watch: w } = data;
   let title = 'Aleksander Hatton Watches | Find Your First Pre-Owned Watch';
   let description =
-    'Find your first pre-owned watch. Browse watches from £200 to £2,000, compare condition and fit, or ask our independent Sheffield team for help.';
+    'Find your first pre-owned watch. Browse watches from £200, compare condition and fit, or ask our independent Sheffield team for help.';
   let noindex =
     Boolean(data.noindex) ||
     ['account', 'admin', 'notfound'].includes(r.kind) ||
@@ -169,7 +158,6 @@ export function metadata(data: PageData) {
   }
   const names: Record<string, string> = {
     guides: 'Watch Guides',
-    source: 'Source a Watch',
     contact: 'Contact',
     about: 'About Aleksander Hatton',
     account: 'Your Account',
@@ -253,7 +241,6 @@ export const staticPaths = [
   '/shop',
   '/sold-watches',
   '/sell-your-watch',
-  '/source-a-watch',
   '/contact',
   '/about',
   '/watch-guides',

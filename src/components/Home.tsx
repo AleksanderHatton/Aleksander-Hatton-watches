@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-import { films, firstGuide, watchUrl, type PageData } from '../shared/catalogue';
+import { films, firstGuide, careGuide, type PageData } from '../shared/catalogue';
 import { PriceLinks } from './ShopShell';
 import CustomerReviews from './CustomerReviews';
 import { WatchCard } from './Watches';
 
-function FilmReel({ data }: { data: PageData }) {
+function FilmReel() {
   const [current, change] = useState(0);
   const [playing, play] = useState(false);
   const [inView, show] = useState(true);
@@ -17,7 +17,6 @@ function FilmReel({ data }: { data: PageData }) {
   const finger = useRef([0, 0]);
   const active = playing && inView && visible;
   const clip = films[current];
-  const status = data.featuredStatus?.[clip.id] || data.watches.find((w) => w.id === clip.id)?.status;
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const motion = () => play(!mq.matches && !(navigator as any).connection?.saveData);
@@ -114,7 +113,7 @@ function FilmReel({ data }: { data: PageData }) {
             <br />
             first watch<span>.</span>
           </h1>
-          <p>Pre-owned watches from £200 to £2,000.</p>
+          <p>Pre-owned watches from £200.</p>
           <div className="actions">
             <a className="primary" href="/shop?budget=first&available=1">
               Shop watches <ArrowRight />
@@ -151,18 +150,12 @@ function FilmReel({ data }: { data: PageData }) {
               ))}
             </div>
           </div>
-          <a key={clip.id} className="feature-link" href={watchUrl(clip)}>
+          <div className="film-credit" key={clip.file}>
             <span>
               {clip.name}
-              <small>
-                {status === 'Sold' ? 'Sold · ' : status === 'Reserved' ? 'Reserved · ' : ''}
-                {clip.ref}
-              </small>
+              <small>{clip.ref}</small>
             </span>
-            <span className="round">
-              <ArrowUpRight />
-            </span>
-          </a>
+          </div>
         </div>
       </div>
     </section>
@@ -231,9 +224,9 @@ function Arrivals({ data }: { data: PageData }) {
         </div>
       ) : (
         <p>
-          Looking for something specific?{' '}
-          <a className="text-link" href="/source-a-watch">
-            Tell us what you have in mind.
+          Our latest arrivals will appear here.{' '}
+          <a className="text-link" href="/shop">
+            Browse the shop.
           </a>
         </p>
       )}
@@ -243,7 +236,7 @@ function Arrivals({ data }: { data: PageData }) {
 export default function Home({ data }: { data: PageData }) {
   return (
     <>
-      <FilmReel data={data} />
+      <FilmReel />
       <Arrivals data={data} />
       <section className="budget-band">
         <div className="wrap">
@@ -281,11 +274,11 @@ export default function Home({ data }: { data: PageData }) {
           </h2>
           <p>Send us a few photos for an initial valuation.</p>
         </a>
-        <a href="/source-a-watch">
+        <a href={careGuide}>
           <h2>
-            Looking for a specific watch? <ArrowUpRight />
+            After you buy <ArrowUpRight />
           </h2>
-          <p>Give us your budget and the details you have in mind.</p>
+          <p>See when a service is due, what it can cost and how to care for your watch.</p>
         </a>
       </section>
     </>

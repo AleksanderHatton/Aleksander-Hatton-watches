@@ -7,7 +7,6 @@ import { getCurrentUserProfile, supabase } from './lib/supabase';
 import type { Watch } from './types';
 import { pathFromView, CONTACT_EMAIL } from './lib/contact';
 const ValuationForm = React.lazy(() => import('./components/ValuationForm'));
-const SourcingForm = React.lazy(() => import('./components/SourcingForm'));
 const CheckoutModal = React.lazy(() => import('./components/CheckoutModal'));
 const AuthModal = React.lazy(() => import('./components/AuthModal'));
 const AdminDashboard = React.lazy(() => import('./components/AdminDashboard'));
@@ -215,7 +214,7 @@ export default function App() {
   };
   const form = (
     <Suspense fallback={<p>Loading the enquiry form…</p>}>
-      {data.route.kind === 'sell' ? <ValuationForm initial={initial} /> : <SourcingForm initial={initial} />}
+      <ValuationForm initial={initial} />
     </Suspense>
   );
   const account = authLoading ? (
@@ -223,7 +222,7 @@ export default function App() {
   ) : !session ? (
     <section className="section">
       <h1>Your account</h1>
-      <p>Track your orders, valuations and sourcing requests in one place.</p>
+      <p>Keep track of your orders and valuations.</p>
       <button className="primary" onClick={() => setAuth(true)}>
         Sign in or register
       </button>
@@ -251,9 +250,16 @@ export default function App() {
     <>
       {payment && (
         <div className="notice" role="status">
-          {payment === 'success'
-            ? 'Thank you. We are checking your payment with the payment provider. Confirmation follows once payment is verified.'
-            : 'You left checkout. A temporary reservation may remain until the payment session expires.'}
+          {payment === 'success' ? (
+            <>
+              Thank you. We’ll confirm your order once your payment is verified.{' '}
+              <a className="text-link" href="/watch-guides/owning-a-watch">
+                Caring for your watch
+              </a>
+            </>
+          ) : (
+            'You left checkout. A temporary reservation may remain until the payment session expires.'
+          )}
         </div>
       )}
       {error && (

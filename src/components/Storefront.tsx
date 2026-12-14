@@ -1,80 +1,14 @@
 import React from 'react';
 import type { PageData } from '../shared/catalogue';
-import { brandUrl, films, watchUrl, firstGuide } from '../shared/catalogue';
-import { buyingBrands, guides, policies } from '../shared/content';
+import { brandUrl } from '../shared/catalogue';
+import { buyingBrands, policies } from '../shared/content';
 import type { Watch } from '../types';
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, WHATSAPP_URL } from '../lib/contact';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
-import ShopShell, { PriceLinks } from './ShopShell';
+import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
+import Guides from './Guides';
+import ShopShell from './ShopShell';
 import Home from './Home';
 import { Catalogue, Product } from './Watches';
-
-function Guides({ article }: { article?: string }) {
-  if (!article)
-    return (
-      <>
-        <div className="intro">
-          <h1>Watch guides</h1>
-          <p>Start with fit, price and the details that matter when you buy pre-owned.</p>
-        </div>
-        <div className="guide-list">
-          {Object.entries(guides).map(([key, g]) => (
-            <a href={'/watch-guides/' + key} key={key}>
-              <span>
-                <h2>{g.title}</h2>
-                <p>{g.summary}</p>
-              </span>
-              <ArrowUpRight />
-            </a>
-          ))}
-        </div>
-      </>
-    );
-  const g = guides[article];
-  const example = films[1];
-  return (
-    <article className="reading">
-      <a className="inline-link" href="/watch-guides">
-        <ArrowLeft /> Watch guides
-      </a>
-      <h1>{g.title}</h1>
-      <p className="standfirst">{g.summary}</p>
-      {g.sections.map(([title, text], i) => (
-        <section key={title}>
-          <h2>{title}</h2>
-          <p>{text}</p>
-          {firstGuide.endsWith('/' + article) && i === 0 && <PriceLinks />}
-          {firstGuide.endsWith('/' + article) && i === 3 && (
-            <figure className="inline-film">
-              <video
-                playsInline
-                controls
-                muted
-                preload="none"
-                aria-label={example.name + ' dial details'}
-                src={'/media/' + example.file + '.mp4'}
-                poster={'/media/' + example.file + '.webp'}
-              />
-              <figcaption>
-                <a className="inline-link" href={watchUrl(example)}>
-                  {example.name} · {example.ref} <ArrowUpRight />
-                </a>
-              </figcaption>
-            </figure>
-          )}
-        </section>
-      ))}
-      <div className="actions">
-        <a className="primary" href="/shop">
-          Shop watches <ArrowRight />
-        </a>
-        <a className="secondary" href="/contact">
-          Ask a question
-        </a>
-      </div>
-    </article>
-  );
-}
 
 function SellInfo({ type }: { type?: string }) {
   const brand = type && buyingBrands[type];
@@ -181,8 +115,8 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
           <p className="kicker">About us</p>
           <h1>Aleksander Hatton Watches</h1>
           <p>
-            We’re an independent watch dealer in Sheffield. We buy, sell and source pre-owned watches, with a
-            focus on pieces between £200 and £2,000.
+            We’re an independent watch dealer in Sheffield. We buy and sell pre-owned watches, with a focus on
+            helping you choose your first one.
           </p>
           <p>
             You can start with a budget and a wrist measurement. We’ll help you work out what fits, explain
@@ -205,14 +139,10 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
         </div>
       </section>
     );
-  if (['sell', 'source', 'contact'].includes(r.kind)) {
+  if (['sell', 'contact'].includes(r.kind)) {
     const contact = r.kind === 'contact',
       sell = r.kind === 'sell';
-    const title = contact
-      ? 'Get in touch'
-      : sell
-        ? 'Sell your ' + (r.key ? buyingBrands[r.key].name : 'watch')
-        : 'Source a watch';
+    const title = contact ? 'Get in touch' : 'Sell your ' + (r.key ? buyingBrands[r.key].name : 'watch');
     return (
       <div className="enquiry-layout">
         <aside>
@@ -220,9 +150,7 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
           <p>
             {contact
               ? 'Choosing between two watches or wondering about the fit? Speak to us directly.'
-              : sell
-                ? 'Send a few details and photos for a free initial valuation. We’ll discuss an estimate with you before arranging an inspection.'
-                : 'Tell us which watch you’re looking for and what you’d like to spend. We’ll discuss your options before you commit to anything.'}
+              : 'Send a few details and photos for a free initial valuation. We’ll discuss an estimate with you before arranging an inspection.'}
           </p>
           <div className="contact-options">
             <a href={WHATSAPP_URL}>

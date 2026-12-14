@@ -236,12 +236,7 @@ function DrawerContent({ saved }: { saved: boolean }) {
                     <h3>No matches in the shop</h3>
                     <a className="text-link" href={'/sold-watches?q=' + encodeURIComponent(q)}>
                       Search the sold archive
-                    </a>{' '}
-                    or{' '}
-                    <a className="text-link" href="/source-a-watch">
-                      ask us to find one
                     </a>
-                    .
                   </>
                 )}
               </div>
@@ -273,7 +268,7 @@ export function PriceLinks() {
 const links = [
   ['/shop', 'Shop watches'],
   ['/sell-your-watch', 'Sell your watch'],
-  ['/source-a-watch', 'Source a watch'],
+  ['/watch-guides/owning-a-watch', 'Aftercare'],
   [firstGuide, 'First watch guide'],
   ['/watch-guides', 'All guides'],
   ['/sold-watches', 'Sold archive'],
@@ -368,8 +363,8 @@ function Header({ data }: { data: PageData }) {
               </div>
             </div>
             <a href="/sell-your-watch">Sell</a>
-            <a href="/source-a-watch">Source</a>
             <a href="/watch-guides">Guides</a>
+            <a href="/watch-guides/owning-a-watch">Aftercare</a>
             <a href="/about">About</a>
           </nav>
           <div className="utilities glass">

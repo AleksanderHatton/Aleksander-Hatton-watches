@@ -3,7 +3,6 @@ import { getServiceSupabase, toWatch } from './_shared';
 import {
   brandUrl,
   budgets,
-  films,
   DEFAULT_ORIGIN,
   PAGE_SIZE,
   routeFor,
@@ -49,12 +48,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
     },
   };
   if (['home', 'catalogue', 'product'].includes(route.kind)) {
-    const brandRows = await allWatches(db, route.kind === 'home' ? 'id,brand,status' : 'id,brand');
-    if (route.kind === 'home') {
-      data.featuredStatus = Object.fromEntries(
-        brandRows.filter((row) => films.some((f) => f.id === row.id)).map((row) => [row.id, row.status]),
-      );
-    }
+    const brandRows = await allWatches(db, 'id,brand');
     data.brands = [...new Map(brandRows.map((x) => [slug(x.brand), x.brand as string])).values()].sort();
   }
   if (route.brand && !data.brands.some((b) => slug(b) === route.brand)) {
@@ -95,7 +89,10 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
     if (route.sort) q = q.order('price', { ascending: route.sort === 'low' });
     q = q.order('created_at', { ascending: false }).order('id');
     const budget = budgets.find((b) => b.key === (route.kind === 'home' ? 'first' : route.budget));
-    if (budget) q = q.gte('price', budget.min).lte('price', budget.max);
+    if (budget) {
+      q = q.gte('price', budget.min);
+      if (budget.max !== undefined) q = q.lte('price', budget.max);
+    }
     q =
       route.path === '/sold-watches'
         ? q.eq('status', 'Sold')

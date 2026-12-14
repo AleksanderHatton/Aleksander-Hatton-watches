@@ -8,7 +8,6 @@ import {
   clampText,
   errorResponse,
   escapeHtml,
-  fromSourcing,
   fromValuation,
   fromWatch,
   getRequester,
@@ -20,7 +19,6 @@ import {
   requireBody,
   sendEmail,
   toOrder,
-  toSourcing,
   toValuation,
   toWatch,
 } from './_shared';
@@ -254,54 +252,6 @@ export const handler = async (event: any) => {
       }
     }
 
-    if (resource === 'sourcing') {
-      if (method === 'GET') {
-        let query = supabase.from('sourcing_requests').select('*').order('created_at', { ascending: false });
-        if (!requester.isAdmin) {
-          if (!requester.user?.email) return json(401, { error: 'Login required.' });
-          query = query.or(`user_id.eq.${requester.user.id},email.eq.${orFilterValue(requester.user.email.toLowerCase())}`);
-        }
-        const { data, error } = await query;
-        if (error) throw error;
-        return json(200, (data || []).map(toSourcing));
-      }
-
-      if (method === 'POST') {
-        checkRateLimit(event, 'sourcing', 5);
-        const body = requireBody(event);
-        if (isHoneypotTripped(body)) return json(200, { ok: true });
-        if (!String(body.name || '').trim() || !isValidEmail(body.email)) {
-          return json(400, { error: 'A valid name and email are required.' });
-        }
-        const { data, error } = await supabase
-          .from('sourcing_requests')
-          .insert(fromSourcing(body, requester.user?.id))
-          .select('*')
-          .single();
-        if (error) throw error;
-        await createNotification(supabase, 'New sourcing request', `${data.name} requested ${data.brand} ${data.model}`, 'sourcing');
-        await sendEmail({
-          subject: `New sourcing request: ${clampText(data.brand, 80)} ${clampText(data.model, 80)}`,
-          replyTo: data.email,
-          html: `<h2>New sourcing request</h2><p><b>Name:</b> ${escapeHtml(data.name)}</p><p><b>Email:</b> ${escapeHtml(data.email)}</p><p><b>Phone:</b> ${escapeHtml(data.phone)}</p><p><b>Watch wanted:</b> ${escapeHtml(data.brand)} ${escapeHtml(data.model)} ${escapeHtml(data.reference || '')}</p><p><b>Budget:</b> ${escapeHtml(data.budget || 'Not given')}</p>`,
-        });
-        return json(201, toSourcing(data));
-      }
-
-      if (method === 'PUT' && id) {
-        if (!requester.isAdmin) return json(403, { error: 'Admin access required.' });
-        const body = requireBody(event);
-        const { data, error } = await supabase
-          .from('sourcing_requests')
-          .update({ status: body.status, admin_notes: body.adminNotes || '' })
-          .eq('id', id)
-          .select('*')
-          .single();
-        if (error) throw error;
-        return json(200, toSourcing(data));
-      }
-    }
-
     if (resource === 'orders') {
       if (method === 'GET') {
         let query = supabase.from('orders').select('*').order('created_at', { ascending: false });
@@ -377,17 +327,15 @@ export const handler = async (event: any) => {
 
     if (resource === 'admin' && id === 'overview' && method === 'GET') {
       if (!requester.isAdmin) return json(403, { error: 'Admin access required.' });
-      const [{ count: stockCount }, { count: valuationCount }, { count: sourcingCount }, { data: paidOrders }] = await Promise.all([
+      const [{ count: stockCount }, { count: valuationCount }, { data: paidOrders }] = await Promise.all([
         supabase.from('watches').select('id', { count: 'exact', head: true }),
         supabase.from('valuations').select('id', { count: 'exact', head: true }),
-        supabase.from('sourcing_requests').select('id', { count: 'exact', head: true }).eq('status', 'Active Sourcing'),
         supabase.from('orders').select('amount').eq('payment_status', 'Paid'),
       ]);
       const totalSales = (paidOrders || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
       return json(200, {
         totalSales,
         totalValuationsCount: valuationCount || 0,
-        activeSourcingCount: sourcingCount || 0,
         currentCatalogCount: stockCount || 0,
         payoutBankConnected: true,
         payoutAccountType: 'Stripe payouts to connected business bank',

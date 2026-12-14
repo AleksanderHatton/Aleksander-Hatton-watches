@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { money } from '../shared/catalogue';
-import { ValuationRequest, SourcingRequest, Order } from '../types';
+import { ValuationRequest, Order } from '../types';
 import { apiFetch } from '../lib/api';
 
 interface ClientDashboardProps {
@@ -17,13 +17,12 @@ interface ClientDashboardProps {
 }
 
 export default function ClientDashboard({ session, onLogout }: ClientDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'orders' | 'valuations' | 'sourcing'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'valuations'>('orders');
   const [loading, setLoading] = useState(false);
 
   // Data lists filtered by current customer email
   const [orders, setOrders] = useState<Order[]>([]);
   const [valuations, setValuations] = useState<ValuationRequest[]>([]);
-  const [sourcing, setSourcing] = useState<SourcingRequest[]>([]);
   const [refreshSeed, setRefreshSeed] = useState(0);
 
   const [failed, setFailed] = useState(false);
@@ -34,17 +33,15 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
       try {
         const clientEmail = session.user.email.toLowerCase().trim();
 
-        const [allOrders, allValuations, allSourcing] = await Promise.all([
+        const [allOrders, allValuations] = await Promise.all([
           apiFetch<Order[]>('/api/orders'),
           apiFetch<ValuationRequest[]>('/api/valuations'),
-          apiFetch<SourcingRequest[]>('/api/sourcing'),
         ]);
 
         setOrders(allOrders.filter((o: Order) => o.clientEmail.toLowerCase().trim() === clientEmail));
         setValuations(
           allValuations.filter((v: ValuationRequest) => v.email.toLowerCase().trim() === clientEmail),
         );
-        setSourcing(allSourcing.filter((s: SourcingRequest) => s.email.toLowerCase().trim() === clientEmail));
       } catch (err) {
         setFailed(true);
       } finally {
@@ -55,9 +52,9 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
     fetchUserData();
   }, [session.user.email, refreshSeed]);
 
-  const lists = { orders, valuations, sourcing };
+  const lists = { orders, valuations };
   const entries = lists[activeTab];
-  const tabs = ['orders', 'valuations', 'sourcing'] as const;
+  const tabs = ['orders', 'valuations'] as const;
   return (
     <section className="customer">
       <div className="title-row">
@@ -77,7 +74,7 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
             onClick={() => setActiveTab(key)}
             aria-pressed={activeTab === key}
           >
-            {{ orders: 'Orders', valuations: 'Valuations', sourcing: 'Sourcing' }[key]}
+            {{ orders: 'Orders', valuations: 'Valuations' }[key]}
           </button>
         ))}
       </div>
@@ -109,7 +106,6 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
                     {item.id}
                   </p>
                 )}
-                {'budget' in item && item.budget && <p>Requested budget · {item.budget}</p>}
                 {'askingPrice' in item && item.askingPrice && <p>Asking price · {item.askingPrice}</p>}
               </li>
             );
@@ -121,17 +117,13 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
             {
               orders: 'Your orders will appear here.',
               valuations: 'No valuation requests yet.',
-              sourcing: 'No sourcing requests yet.',
             }[activeTab]
           }
         </p>
       )}
       <div className="actions">
-        <a
-          className="primary"
-          href={{ orders: '/shop', valuations: '/sell-your-watch', sourcing: '/source-a-watch' }[activeTab]}
-        >
-          {{ orders: 'Shop watches', valuations: 'Sell a watch', sourcing: 'Source a watch' }[activeTab]}
+        <a className="primary" href={{ orders: '/shop', valuations: '/sell-your-watch' }[activeTab]}>
+          {{ orders: 'Shop watches', valuations: 'Sell a watch' }[activeTab]}
         </a>
         <button className="text-link" disabled={loading} onClick={() => setRefreshSeed((n) => n + 1)}>
           Refresh

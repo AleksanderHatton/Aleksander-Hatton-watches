@@ -56,25 +56,6 @@ export interface ValuationRequest {
   createdAt: string;
 }
 
-export interface SourcingRequest {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  brand: string;
-  model: string;
-  reference: string;
-  year: string;
-  condition: string;
-  boxPapers: string;
-  budget: string;
-  timeframe: string;
-  notes: string;
-  status: 'Active Sourcing' | 'Watch Found' | 'Completed' | 'Cancelled';
-  adminNotes?: string;
-  createdAt: string;
-}
-
 export interface Order {
   id: string;
   watchId: string;

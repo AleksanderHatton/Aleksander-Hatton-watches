@@ -28,34 +28,71 @@ export const buyingBrands: Record<string, { name: string; models: string; detail
 export const guides: Record<string, { title: string; summary: string; sections: [string, string][] }> = {
   'your-first-watch': {
     title: 'Your first watch',
-    summary: 'Start with what you wear most days, how the watch will fit and what you want to spend.',
+    summary:
+      'Picture a normal Tuesday. What are you wearing, where are you going and what would you like to see when you look at your wrist?',
     sections: [
       [
-        'Set a budget you can live with',
-        'Leave room for a shorter strap, a spare bracelet link or the next service. A £500 watch that fits you today can be the better buy than a £450 one that needs work. Ask what was last done and when.',
-      ],
-      [
-        'Check the fit',
-        'Wrap a strip of paper around your wrist where you wear a watch. Mark where it meets, then measure the strip with a ruler. Ask us to compare that number with the fitted bracelet and any spare links.',
-      ],
-      [
-        'Look beyond case width',
-        'The case size is usually its width across the dial, excluding the crown. Two 39 mm watches can feel very different. The distance between the ends of the lugs tells you how far the watch reaches across your wrist. Thickness matters too if you wear a shirt cuff.',
+        'Pick a style you’ll wear',
+        'A clean dial is easy to read at a glance. A chronograph adds a stopwatch and small dials. A sports watch can bring colour and a more substantial feel. Compare the three models from our homepage below.',
       ],
       [
         'Quartz or automatic?',
-        'Most quartz watches run on a battery. They suit someone who wants to put the watch on and go. An automatic uses a spring wound by the movement of your wrist. If you leave it off for a few days, you may need to wind and reset it.',
+        'The movement is the engine inside the watch. Your routine is a good way to choose between the two.',
       ],
       [
-        'Read the condition notes',
-        'Zoom in on the glass, bezel, case edges and clasp. A light scratch on a clasp is different from a chip in the glass. If you plan to swim with the watch, ask for a recent pressure test before relying on its original depth rating.',
+        'Find a comfortable size',
+        'Case size is the width of the watch, usually measured across the dial without the winding crown. A few millimetres can make a big difference.',
       ],
       [
-        'Find out what comes with it',
-        'Papers usually means the original guarantee card or booklet. Check whether spare links, service receipts and the box are included. Save two or three watches using the heart and compare their photos, condition and prices.',
+        'Choose a strap or bracelet',
+        'Steel works well for daily wear and can usually be resized by adding or removing links. Leather sits softly under a cuff. Fabric is light and casual. If you like the watch but want a different strap, check that a replacement will fit before you buy.',
+      ],
+      [
+        'Decide what you want to spend',
+        'Allow for a strap, a spare link or a service if one is due. A £500 watch with the right fit and a recent service can cost less overall than a £450 example that needs work.',
+      ],
+      [
+        'Compare two listings',
+        'Save your favourites with the heart. When you come back, check the reference, the condition and what’s included. Two watches with the same model name can have different sizes or movements.',
       ],
     ],
   },
+  'owning-a-watch': {
+    title: 'After you buy',
+    summary:
+      'Most watches go years between full services. Day to day, a good fit and a quick wipe with a soft cloth go a long way.',
+    sections: [
+      [
+        'When your watch arrives',
+        'Check the fit before wearing it out. The watch should stay in place without pinching. A watchmaker can adjust a steel bracelet for you. Keep any spare links, receipts and service records together.',
+      ],
+      [
+        'Will it need a service every year?',
+        'Usually, no. Longines recommends a full service every six to eight years for mechanical watches. TAG Heuer recommends five years for a complete service. Your model, how you wear it and its condition all matter.',
+      ],
+      [
+        'What does a service cost?',
+        'A battery change, a water-resistance check and a complete service are different jobs. For a full mechanical service, a watchmaker takes the movement apart, cleans and lubricates it, then checks how it runs. Ask for a written estimate before agreeing to work.',
+      ],
+      [
+        'What if it stops?',
+        'An automatic can stop after a few days off your wrist. That’s normal once its stored energy runs out. Follow the instructions for your model to wind it and reset the time. On a quartz watch, the battery is often the first thing to check. Have a flat battery replaced promptly.',
+      ],
+      [
+        'Does it need polishing?',
+        'Only if the marks bother you. Fine scratches on a clasp are part of everyday wear and don’t affect timekeeping. Polishing removes a little metal, so doing it too often can soften the edges of the case. If you like the original finish, ask the watchmaker to leave it as it is.',
+      ],
+      [
+        'Can I swim with it?',
+        'Seals age. If you plan to swim, check that the model is suitable and ask when it last passed a pressure test. An annual water-resistance check may be sensible for regular swimming. It’s a separate check from a full service. Keep leather straps dry.',
+      ],
+      [
+        'When to ask for help',
+        'If the glass fogs on the inside, keep the watch dry and contact a watchmaker promptly. A sudden change in timekeeping or repeated stopping after winding is also worth a check. If you’ve just bought it from us, get in touch before arranging work.',
+      ],
+    ],
+  },
+
   'find-your-watch-reference': {
     title: 'How to find your watch reference',
     summary: 'Identify the model before requesting a valuation or comparing watches.',
@@ -106,7 +143,7 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
     paragraphs: [
       'For online purchases, you can normally notify us of cancellation within 14 days of receiving the watch, then have another 14 days to return it. Contact inquiries@ahwatches.com with your order details for return instructions.',
       'For a qualifying cancellation, we refund the purchase and standard outbound delivery charge within 14 days of receiving the returned goods or evidence of return, whichever is earlier. You may inspect the watch as you would in a shop; a lawful deduction may apply for diminished value caused by handling beyond what is necessary.',
-      'Your rights if goods are faulty or not as described remain unaffected. Sourcing an ordinary watch for you does not by itself remove cancellation rights. Any applicable exception for genuinely personalised or custom-made goods must be explained before purchase.',
+      'Your rights if goods are faulty or not as described remain unaffected. Any applicable exception for genuinely personalised or custom-made goods must be explained before purchase.',
     ],
   },
   warranty: {

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Search,
   Plus,
-  Play,
   ZoomIn,
   ZoomOut,
   X,
@@ -17,7 +16,6 @@ import {
   budgets,
   brandUrl,
   enquiryUrl,
-  films,
   firstGuide,
   identity,
   images,
@@ -116,7 +114,7 @@ export function Catalogue({ data }: { data: PageData }) {
       </div>
       {sold && (
         <p className="intro-text">
-          These watches have sold. See the original photos and ask us to find a similar one.
+          These watches have sold. See the original photos and compare past listings.
         </p>
       )}
       <div className="tools">
@@ -216,13 +214,13 @@ export function Catalogue({ data }: { data: PageData }) {
       ) : (
         <div className="empty-state">
           <h2>No matching watches</h2>
-          <p>Try another price range or ask us to find a particular model.</p>
+          <p>Try a different budget or clear your filters to see more watches.</p>
           <div className="actions">
             <a className="primary" href="/shop">
               Browse all watches
             </a>
-            <a className="secondary" href="/source-a-watch">
-              Source a watch
+            <a className="secondary" href={firstGuide}>
+              First watch guide
             </a>
           </div>
         </div>
@@ -258,8 +256,6 @@ function Gallery({ watch: w }: { watch: Watch }) {
   const photos = images(w);
   const [index, set] = useState(0);
   const [large, open] = useState(false);
-  const [showFilm, screen] = useState(false);
-  const film = films.find((f) => f.id === w.id && w.reference.toUpperCase() === f.ref.toUpperCase());
   const [zoomed, zoom] = useState(false);
   const [origin, focus] = useState('50% 50%');
   const finger = useRef([0, 0]);
@@ -341,12 +337,6 @@ function Gallery({ watch: w }: { watch: Watch }) {
             </span>
           </>
         )}
-        {!full && film && (
-          <button className="play-detail" onClick={() => screen(true)}>
-            <Play fill="currentColor" />
-            View film
-          </button>
-        )}
       </div>
     );
   }
@@ -365,25 +355,6 @@ function Gallery({ watch: w }: { watch: Watch }) {
           </button>
         ))}
       </div>
-      {showFilm && film && (
-        <Modal
-          styleName="lightbox detail-player"
-          title={film.name + ' · ' + film.ref}
-          close={() => screen(false)}
-        >
-          <video
-            preload="none"
-            controls
-            muted
-            autoPlay
-            playsInline
-            aria-label={'Close-up of ' + film.name + ' ' + film.ref}
-            poster={'/media/' + film.file + '.webp'}
-            src={'/media/' + film.file + '.mp4'}
-          />
-          <p>Created from photographs of this watch. See the gallery for its condition.</p>
-        </Modal>
-      )}
       {large && (
         <Modal
           styleName="lightbox"
@@ -461,8 +432,8 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
                 Buy this watch <ArrowRight />
               </button>
             ) : (
-              <a className="primary" href={enquiryUrl('source', w)}>
-                Find another like this <ArrowRight />
+              <a className="primary" href="/shop?available=1">
+                Browse available watches <ArrowRight />
               </a>
             )}
             <a className="secondary" href={enquiryUrl('contact', w)}>
@@ -473,6 +444,7 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
             <a href="/policies/shipping">Delivery</a>
             <a href="/policies/returns">Returns</a>
             <a href="/policies/warranty">Warranty</a>
+            <a href="/watch-guides/owning-a-watch">Aftercare</a>
           </div>
           <noscript>Enable JavaScript to buy or use the enquiry link above.</noscript>
           <details open>
@@ -534,6 +506,18 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
               and we can check the strap or bracelet on this watch.
             </p>
           </details>
+          <details>
+            <summary>
+              What will it cost to look after? <Plus />
+            </summary>
+            <p>
+              Most watches can go several years between full services. Start with the last service date,
+              especially on a pre-owned watch. A battery change is a smaller job, and polishing is optional.
+            </p>
+            <a className="text-link" href="/watch-guides/owning-a-watch">
+              See typical costs and timings
+            </a>
+          </details>
           <p className="stock-id">Stock ID {w.id}</p>
           <a className="inline-link" href={enquiryUrl('sell', w)}>
             Sell a similar watch <ArrowRight />
@@ -550,8 +534,8 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
         {data.watches.length ? (
           <Grid watches={data.watches} />
         ) : (
-          <a className="text-link" href={enquiryUrl('source', w)}>
-            Ask us to find another {w.brand}
+          <a className="text-link" href="/shop?available=1">
+            See all available watches
           </a>
         )}
       </section>

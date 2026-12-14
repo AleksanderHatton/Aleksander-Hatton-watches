@@ -285,47 +285,6 @@ export function fromValuation(body: any, userId?: string | null) {
   };
 }
 
-export function toSourcing(row: any) {
-  return {
-    id: row.id,
-    name: row.name || '',
-    email: row.email || '',
-    phone: row.phone || '',
-    brand: row.brand || '',
-    model: row.model || '',
-    reference: row.reference || '',
-    year: row.year || '',
-    condition: row.condition || '',
-    boxPapers: row.box_papers || '',
-    budget: row.budget || '',
-    timeframe: row.timeframe || '',
-    notes: row.notes || '',
-    status: row.status || 'Active Sourcing',
-    adminNotes: row.admin_notes || '',
-    createdAt: row.created_at || '',
-  };
-}
-
-export function fromSourcing(body: any, userId?: string | null) {
-  return {
-    user_id: userId || null,
-    name: body.name || '',
-    email: (body.email || '').toLowerCase().trim(),
-    phone: body.phone || '',
-    brand: body.brand || '',
-    model: body.model || '',
-    reference: body.reference || '',
-    year: body.year || '',
-    condition: body.condition || '',
-    box_papers: body.boxPapers || '',
-    budget: body.budget || '',
-    timeframe: body.timeframe || '',
-    notes: body.notes || '',
-    status: 'Active Sourcing',
-    admin_notes: '',
-  };
-}
-
 export function toOrder(row: any) {
   return {
     id: row.id,

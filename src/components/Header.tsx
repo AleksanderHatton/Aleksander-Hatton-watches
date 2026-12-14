@@ -25,7 +25,6 @@ export default function Header({
     { label: 'Home', id: 'home' },
     { label: 'Shop Stock', id: 'shop' },
     { label: 'Sell / Valuation', id: 'valuation' },
-    { label: 'Source a Watch', id: 'source' },
     { label: 'Contact', id: 'contact' },
   ];
 

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { 
-  Plus, Edit, Trash2, ListOrdered, FileText, Compass, MessageSquare, 
+  Plus, Edit, Trash2, ListOrdered, FileText, MessageSquare,
   Mail, ShieldAlert, CheckCircle, RefreshCw, LogOut, Banknote, Calendar, Globe, Upload
 } from 'lucide-react';
-import { Watch, ValuationRequest, SourcingRequest, Order, ContactSubmission } from '../types';
+import { Watch, ValuationRequest, Order, ContactSubmission } from '../types';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_WATCH_IMAGE, getWatchCoverImage } from '../lib/images';
 import { migrateDataImage, uploadImageFile } from '../lib/uploads';
@@ -26,7 +26,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     if (!isEditing && !stockForm.brand) setEbayForm(p => ({ ...p, enabled: Boolean(next.settings?.auto_list_new) }));
   };
   const [valuations, setValuations] = useState<ValuationRequest[]>([]);
-  const [sourcing, setSourcing] = useState<SourcingRequest[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [contacts, setContacts] = useState<ContactSubmission[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -35,17 +34,15 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [overview, setOverview] = useState<any>({
     totalSales: 0,
     totalValuationsCount: 0,
-    activeSourcingCount: 0,
     currentCatalogCount: 0
   });
 
-  const [activeTab, setActiveTab] = useState<'stock' | 'valuations' | 'sourcing' | 'orders' | 'messages' | 'emails'>('stock');
+  const [activeTab, setActiveTab] = useState<'stock' | 'valuations' | 'orders' | 'messages' | 'emails'>('stock');
   const [loading, setLoading] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [savingStock, setSavingStock] = useState(false);
   const [savingRecord, setSavingRecord] = useState<string | null>(null);
   const [valuationNoteDrafts, setValuationNoteDrafts] = useState<Record<string, string>>({});
-  const [sourcingNoteDrafts, setSourcingNoteDrafts] = useState<Record<string, string>>({});
   const [message, setMessage] = useState({ text: '', type: '' });
 
   // For adding/editing stock
@@ -88,10 +85,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [stockData, valuationData, sourcingData, orderData, contactData, notificationData, overviewData, ebay] = await Promise.all([
+      const [stockData, valuationData, orderData, contactData, notificationData, overviewData, ebay] = await Promise.all([
         apiFetch<Watch[]>('/api/stock'),
         apiFetch<ValuationRequest[]>('/api/valuations'),
-        apiFetch<SourcingRequest[]>('/api/sourcing'),
         apiFetch<Order[]>('/api/orders'),
         apiFetch<ContactSubmission[]>('/api/contacts'),
         apiFetch<any[]>('/api/notifications'),
@@ -103,9 +99,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       setEbayData(ebay);
       if (!isEditing && !stockForm.brand) setEbayForm(p => ({ ...p, enabled: Boolean(ebay.settings?.auto_list_new) }));
       setValuations(valuationData);
-      setSourcing(sourcingData);
       setValuationNoteDrafts(Object.fromEntries(valuationData.map(item => [item.id, item.adminNotes || ''])));
-      setSourcingNoteDrafts(Object.fromEntries(sourcingData.map(item => [item.id, item.adminNotes || ''])));
       setOrders(orderData);
       setContacts(contactData);
       setNotifications(notificationData);
@@ -430,23 +424,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   };
 
-  const updateSourcingStatus = async (id: string, nextStatus: string, notesText: string) => {
-    const recordKey = `sourcing:${id}`;
-    setSavingRecord(recordKey);
-    try {
-      await apiFetch(`/api/sourcing/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status: nextStatus, adminNotes: notesText })
-      });
-      showMsg('Sourcing record saved.', 'success');
-      await fetchData();
-    } catch (err) {
-      showMsg('Failed to update sourcing record.', 'error');
-    } finally {
-      setSavingRecord(null);
-    }
-  };
-
   const [errorStock, setErrorStock] = useState('');
 
   return (
@@ -494,7 +471,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       )}
 
       {/* Grid: Financial & Merchant Payout Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         
         <div className="bg-white border border-zinc-200 p-5 rounded-sm flex flex-col justify-between space-y-4">
           <div className="flex justify-between items-start">
@@ -515,17 +492,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           <div>
             <h3 className="font-serif text-2xl text-zinc-950 font-medium">{overview.totalValuationsCount || '0'}</h3>
             <p className="text-[10px] text-[#C5A880] font-mono uppercase mt-1">Pending physical audit</p>
-          </div>
-        </div>
-
-        <div className="bg-white border border-zinc-200 p-5 rounded-sm flex flex-col justify-between space-y-4">
-          <div className="flex justify-between items-start">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-700">Active sourcing requests</span>
-            <Compass className="w-5 h-5 text-[#C5A880]" />
-          </div>
-          <div>
-            <h3 className="font-serif text-2xl text-zinc-950 font-medium">{overview.activeSourcingCount || '0'}</h3>
-            <p className="text-[10px] text-zinc-700 font-mono uppercase mt-1">Dealer lines deployed</p>
           </div>
         </div>
 
@@ -550,7 +516,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         {[
           { id: 'stock', label: 'Inventory Management', icon: Plus },
           { id: 'valuations', label: 'Valuation Submissions', count: valuations.length, icon: FileText },
-          { id: 'sourcing', label: 'Sourcing requests', count: sourcing.length, icon: Compass },
           { id: 'orders', label: 'Client orders', count: orders.length, icon: ListOrdered },
           { id: 'messages', label: 'Contact desk message logs', count: contacts.length, icon: MessageSquare },
           { id: 'emails', label: 'Outbox email terminal', count: notifications.length, icon: Mail },
@@ -1092,106 +1057,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* VIEW 3: SOURCING REQUESTS */}
-        {activeTab === 'sourcing' && (
-          <div className="space-y-4">
-            <div className="pb-2 border-b border-zinc-200">
-              <h3 className="font-serif text-sm text-zinc-950 uppercase tracking-wider font-bold">Client Target Watch Sourcing logs</h3>
-            </div>
-
-            <div className="space-y-4">
-              {sourcing.map((req) => (
-                <div key={req.id} className="p-6 bg-white border border-zinc-200 rounded-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-zinc-200 pb-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-serif text-xs text-[#C5A880] uppercase tracking-wider font-bold">{req.name}</h4>
-                        <span className="text-[10px] text-zinc-700 font-mono">({req.phone})</span>
-                      </div>
-                      <p className="text-[10px] text-zinc-700 font-mono mt-1">Ref: {req.id} | Email: {req.email} | Budget Target: <span className="text-emerald-500 font-bold">{req.budget}</span></p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[9px] font-mono uppercase font-bold px-2 py-0.5 rounded ${
-                        req.status === 'Active Sourcing' ? 'bg-blue-50 text-blue-700' :
-                        req.status === 'Watch Found' ? 'bg-amber-50 text-[#C5A880]' :
-                        req.status === 'Completed' ? 'bg-emerald-50 text-emerald-700' :
-                        'bg-zinc-100 text-zinc-700'
-                      }`}>
-                        {req.status}
-                      </span>
-                      
-                      <select
-                        value={req.status}
-                        disabled={savingRecord === `sourcing:${req.id}`}
-                        onChange={(e) => updateSourcingStatus(req.id, e.target.value, sourcingNoteDrafts[req.id] ?? req.adminNotes ?? '')}
-                        className="bg-white text-[10px] font-semibold font-mono text-zinc-700 border border-zinc-200 rounded px-2 py-1 focus:outline-none"
-                      >
-                        <option value="Active Sourcing">Sourcing Active</option>
-                        <option value="Watch Found">Sourced/Found</option>
-                        <option value="Completed">Allocated/Client Closed</option>
-                        <option value="Cancelled">Closed/Cancelled</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-zinc-700">
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-2 gap-2 font-mono text-[10.5px]">
-                        <div>BRAND WANTED: <span className="text-zinc-950 font-bold">{req.brand}</span></div>
-                        <div>MODEL REQUIRED: <span className="text-zinc-950">{req.model}</span></div>
-                        <div>CASE REF: <span className="text-zinc-950">{req.reference}</span></div>
-                        <div>YEAR PREFFERED: <span className="text-zinc-950">{req.year}</span></div>
-                        <div>DESIRED COND: <span className="text-zinc-950">{req.condition}</span></div>
-                        <div>BOX &amp; PAPERS: <span className="text-zinc-950">{req.boxPapers}</span></div>
-                        <div>TIMEFRAME SPEC: <span className="text-[#C5A880] uppercase">{req.timeframe}</span></div>
-                      </div>
-                      <div className="pt-2">
-                        <span className="block text-[10px] text-zinc-700 font-mono uppercase font-bold mb-1">Additional instructions</span>
-                        <p className="p-2.5 bg-zinc-50 border border-zinc-200 rounded text-[11.5px] italic text-zinc-700">
-                          "{req.notes || 'No auxiliary directions.'}"
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-mono text-zinc-700 uppercase font-bold">Wholesale trace records &amp; Dealer notes</label>
-                      <textarea
-                        placeholder="Log wholesaler replies, quotes received from dealer platforms..."
-                        value={sourcingNoteDrafts[req.id] ?? req.adminNotes ?? ''}
-                        rows={4}
-                        onChange={(e) => setSourcingNoteDrafts(prev => ({ ...prev, [req.id]: e.target.value }))}
-                        className="w-full bg-white border border-zinc-200 rounded p-2.5 text-xs text-zinc-950 focus:outline-none focus:border-[#C5A880] focus:bg-white"
-                      ></textarea>
-                      <button
-                        type="button"
-                        disabled={savingRecord === `sourcing:${req.id}`}
-                        onClick={() => updateSourcingStatus(req.id, req.status, sourcingNoteDrafts[req.id] ?? req.adminNotes ?? '')}
-                        className="px-3 py-2 border border-zinc-200 bg-white hover:bg-zinc-50 disabled:opacity-60 text-[9px] font-mono uppercase font-bold rounded flex items-center gap-2"
-                      >
-                        {savingRecord === `sourcing:${req.id}` && <RefreshCw className="w-3 h-3 animate-spin" />}
-                        Save Notes
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {sourcing.length === 0 && (
-                <div className="text-center py-12 bg-white rounded-sm border border-zinc-200">
-                  <Compass className="w-10 h-10 text-zinc-700 mx-auto mb-2" />
-                  <p className="text-xs text-zinc-700 uppercase font-mono">No target watches requested via sourcing desk.</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* VIEW 4: CLIENT COMPLETED ORDERS */}
         {activeTab === 'orders' && (
           <div className="space-y-4">
             <div className="pb-2 border-b border-zinc-200">
-              <h3 className="font-serif text-sm text-zinc-950 uppercase tracking-wider font-bold">Encrow Settled Transaction logs</h3>
+              <h3 className="font-serif text-sm text-zinc-950 uppercase tracking-wider font-bold">Customer orders</h3>
             </div>
 
             <div className="space-y-4">
