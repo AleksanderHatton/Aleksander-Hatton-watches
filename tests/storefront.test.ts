@@ -21,7 +21,7 @@ test('About tells the founder story and links to the shop without relying on liv
   const data = emptyPage('/about');
   const html = renderToStaticMarkup(React.createElement(Storefront, { data }));
   const main = html.split('<main')[1].split('</main>')[0];
-  assert.match(html, /href="\/about" aria-current="page"/);
+  assert.match(html.split('<footer')[1], /href="\/about" aria-current="page"/);
   assert.match(main, /<h1>Leo Aleksander Hatton<\/h1>/);
   assert.match(main, /Founder &amp; CEO/);
   assert.match(main, /University of Sheffield/);
@@ -61,12 +61,17 @@ test('the main navigation groups buying advice and aftercare under Guides', () =
   for (const path of ['/', '/shop', '/about', '/watch-guides', firstGuide, careGuide]) {
     const html = page(path);
     const nav = html.split('aria-label="Main navigation"')[1].split('</nav>')[0];
-    assert.equal(nav.match(/href="\/watch-guides"/g)?.length, 1);
+    const topLinks = nav.replace(/<div id="shop-drop"[\s\S]*<\/div>/, '');
+    assert.deepEqual(
+      [...topLinks.matchAll(/<a href="([^"]+)"/g)].map((link) => link[1]),
+      ['/shop', '/sell-your-watch', '/watch-guides'],
+    );
     assert(!nav.includes(careGuide) && !nav.includes(firstGuide));
     if (path === firstGuide || path === careGuide) {
       assert.match(nav, /href="\/watch-guides" aria-current="location"/);
     }
-    assert(html.split('<footer')[1].includes(careGuide));
+    const footer = html.split('<footer')[1];
+    assert(footer.includes(careGuide) && footer.includes('href="/about"'));
   }
   const index = page('/watch-guides').split('<main')[1].split('</main>')[0];
   assert.deepEqual(

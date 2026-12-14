@@ -387,9 +387,6 @@ function Header({ data }: { data: PageData }) {
             <a href="/watch-guides" aria-current={guideState}>
               Guides
             </a>
-            <a href="/about" aria-current={data.route.kind === 'about' ? 'page' : undefined}>
-              About
-            </a>
           </nav>
           <div className="utilities glass">
             <button
@@ -507,7 +504,9 @@ export default function ShopShell({ data, children }: { data: PageData; children
               </div>
               <div>
                 <h3>Talk to us</h3>
-                <a href="/about">About us</a>
+                <a href="/about" aria-current={data.route.kind === 'about' ? 'page' : undefined}>
+                  About us
+                </a>
                 <a href="/contact">Contact us</a>
                 <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
                 <a href={CONTACT_PHONE_TEL}>{CONTACT_PHONE_DISPLAY}</a>
