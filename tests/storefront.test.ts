@@ -8,6 +8,7 @@ import {
   metadata,
   routeFor,
   films,
+  watchFilms,
   careGuide,
   firstGuide,
   staticPaths,
@@ -29,10 +30,12 @@ test('catalogue links preserve only recognised budgets, availability and sort op
   assert.equal(invalid.budget, undefined);
   assert.equal(invalid.sort, undefined);
 });
-test('all three films work independently of stock and have no product links', () => {
+test('three watch films and one lifestyle edit work independently of stock and have no product links', () => {
   const html = renderToStaticMarkup(React.createElement(Storefront, { data: emptyPage('/') }));
   const hero = html.split('aria-label="Featured watches"')[1].split('</section>')[0];
-  assert.equal(films.length, 3);
+  assert.equal(watchFilms.length, 3);
+  assert.equal(films.length, 4);
+  assert.equal(films.find((f) => f.file === 'heading-out')?.caption, '');
   for (const film of films) {
     assert(!('id' in film));
     for (const ext of ['mp4', 'webp']) {
@@ -46,6 +49,28 @@ test('all three films work independently of stock and have no product links', ()
   assert(hero.includes('/shop?budget=first'));
   assert(!hero.includes('href="/watch/'));
   assert(html.includes('£2,000+'));
+});
+test('the three photographed models have credits and only documented references are shown', () => {
+  const page = (path: string) =>
+    renderToStaticMarkup(React.createElement(Storefront, { data: emptyPage(path) }));
+  const home = page('/');
+  assert.match(home, /311\.30\.42\.30\.01\.005/);
+  assert.match(home, /href="\/policies\/photography"/);
+  const first = page(firstGuide);
+  assert.match(first, /Longines Conquest/);
+  assert.match(first, /Blue sunray dial/);
+  assert.doesNotMatch(first, /L3\.720|heading-out\.mp4|WAZ101A|326\.30\.40/);
+  const credits = page('/policies/photography');
+  for (const value of [
+    'Daniel Zimmermann',
+    'EMore98',
+    '사나운',
+    'WAZ2011.BA0842',
+    'by-sa/4.0',
+    'by/2.0',
+    'Pexels licence',
+  ])
+    assert(credits.includes(value));
 });
 test('sourcing is retired and both guides are discoverable before JavaScript loads', () => {
   for (const path of ['/source', '/source-a-watch']) assert.equal(routeFor(path).redirect, '/shop');

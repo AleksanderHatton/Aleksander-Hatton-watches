@@ -30,11 +30,19 @@ export function images(w: Watch) {
 export const enquiryUrl = (kind: 'sell' | 'contact', w: Watch) =>
   `${kind === 'sell' ? '/sell-your-watch' : '/contact'}?${new URLSearchParams({ brand: w.brand, model: w.model, reference: w.reference, stock: w.id })}`;
 // Editorial models have no stock IDs. A film never implies that a particular watch is available.
+export const watchFilms = [
+  { file: 'speedmaster', name: 'Omega Speedmaster', caption: '311.30.42.30.01.005' },
+  // No photographed case size or reference number was supplied by the photographer.
+  { file: 'conquest', name: 'Longines Conquest', caption: 'Blue sunray dial' },
+  { file: 'formula-1', name: 'TAG Heuer Formula 1', caption: 'WAZ2011.BA0842' },
+] as const;
+// Keep the independent lifestyle edit outside the model comparison and product captions.
 export const films = [
-  { file: 'speedmaster', name: 'Omega Speedmaster Racing', ref: '326.30.40.50.01.001' },
-  { file: 'conquest', name: 'Longines Conquest', ref: 'L3.720.4.92.6' },
-  { file: 'formula-1', name: 'TAG Heuer Formula 1', ref: 'WAZ101A.FC8305' },
-];
+  watchFilms[0],
+  { file: 'heading-out', name: 'Putting on a watch and heading out', caption: '' },
+  watchFilms[1],
+  watchFilms[2],
+] as const;
 export const budgets: { key: string; label: string; min: number; max?: number }[] = [
   { key: 'first', label: '£200 and up', min: 200 },
   { key: '200-500', label: '£200 – £500', min: 200, max: 500 },

@@ -176,4 +176,11 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
       'If optional analytics or advertising is added later, the relevant consent choices and this notice must be updated before that tracking is enabled.',
     ],
   },
+  photography: {
+    title: 'Photography and film',
+    paragraphs: [
+      'The homepage and first watch guide feature real watches photographed for comparison. For the exact watch, its condition and what comes with it, see the photographs in each listing.',
+      'We cropped and colour graded the photographs, added camera movement and edited them into short films. The credits and licences below also cover the still frames from those films.',
+    ],
+  },
 };

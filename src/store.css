@@ -590,6 +590,15 @@ button:disabled {
   margin-top: 4px;
   color: #ffffffd6;
 }
+.photo-rights a {
+  text-decoration: underline;
+  text-underline-offset: 0.19em;
+  text-decoration-color: var(--gold);
+  transition: color 0.2s;
+}
+.photo-rights a:hover {
+  color: var(--amber);
+}
 .feature .round {
   transition:
     color 0.25s,
@@ -1988,7 +1997,7 @@ details p strong {
     gap: 5px;
   }
   .segments button {
-    width: clamp(24px, 7vw, 42px);
+    width: clamp(22px, 6vw, 42px);
   }
   .segments span {
     height: 2px;

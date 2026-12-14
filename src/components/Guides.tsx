@@ -1,36 +1,30 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
-import { films, careGuide, firstGuide, slug } from '../shared/catalogue';
+import { watchFilms, careGuide, firstGuide, slug } from '../shared/catalogue';
 import { guides } from '../shared/content';
 import { PriceLinks } from './ShopShell';
 
 const choices = [
   {
     title: 'Chronograph',
-    size: '40 mm',
-    movement: 'Automatic',
-    strap: 'Steel bracelet',
-    copy: 'A stopwatch on the wrist. The small dials give you more to look at and the buttons let you time a run or a pot of coffee. The extra moving parts can make a full service more expensive.',
+    details: '42 mm · Hand-wound · Shown on a strap',
+    copy: 'The Speedmaster Professional has a built-in stopwatch. The two pushers beside the crown start, stop and reset it. This Moonwatch needs winding by hand, so it suits someone who enjoys that morning ritual.',
   },
   {
     title: 'Everyday',
-    size: '38 mm',
-    movement: 'Automatic',
-    strap: 'Steel bracelet',
-    copy: 'A simple dial with a date window. If you want one watch to wear with a shirt or a sweatshirt, start here. The smaller case leaves more of the bracelet visible on the wrist.',
+    details: 'Automatic · Steel bracelet · Date at six',
+    copy: 'Three hands and a date window make the Conquest easy to read at a glance. The blue dial catches the light as you move. Try this style if you want one watch that works with a shirt or a sweatshirt.',
   },
   {
     title: 'Sport',
-    size: '43 mm',
-    movement: 'Quartz',
-    strap: 'Nylon strap',
-    copy: 'An easy watch to pick up at the weekend, with a bold dial and a light strap. Check the width across your wrist if you’re choosing a larger case.',
+    details: '43 mm · Automatic · Steel bracelet',
+    copy: 'The Formula 1 Calibre 5 has a bold minute scale around the dial and a red tip on the seconds hand. Its wide case and steel bracelet have more presence on the wrist. Check how the lugs sit before choosing a larger size.',
   },
 ];
 
 function CompareModels() {
   const [idx, choose] = useState(1);
-  const f = films[idx],
+  const f = watchFilms[idx],
     choice = choices[idx];
   return (
     <div className="demo">
@@ -47,20 +41,18 @@ function CompareModels() {
           controls
           muted
           preload="none"
-          aria-label={'Illustration of the ' + f.name + ' dial'}
+          aria-label={'Photographic close-up of the ' + f.name}
           src={'/media/' + f.file + '.mp4'}
           poster={'/media/' + f.file + '.webp'}
         />
         <figcaption aria-live="polite">
           <div className="model-title">
             <h3>{f.name}</h3>
-            <span>{f.ref}</span>
+            <span>{f.caption}</span>
           </div>
-          <strong>
-            {choice.size} · {choice.movement} · {choice.strap}
-          </strong>
+          <strong>{choice.details}</strong>
           <p>{choice.copy}</p>
-          <small>Illustrated example. Shop listings show the actual watch for sale.</small>
+          <small>Shown for comparison. Each listing has photos of the individual watch for sale.</small>
         </figcaption>
       </figure>
     </div>

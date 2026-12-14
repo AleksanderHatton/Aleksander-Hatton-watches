@@ -10,6 +10,66 @@ import ShopShell from './ShopShell';
 import Home from './Home';
 import { Catalogue, Product } from './Watches';
 
+function FilmCredits() {
+  const shareAlike = <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>;
+  return (
+    <div className="photo-rights">
+      <section>
+        <h2>Omega Speedmaster Professional</h2>
+        <p>
+          Daniel Zimmermann photographed the same Moonwatch in{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Classic_Speedy_(24067321725).jpg">
+            Classic Speedy
+          </a>
+          , <a href="https://commons.wikimedia.org/wiki/File:Moonwatch_(24023224706).jpg">Moonwatch</a> and{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Speedmaster_(23456608783).jpg">Speedmaster</a>. The
+          photographs and our edit are available under{' '}
+          <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>.
+        </p>
+      </section>
+      <section>
+        <h2>Longines Conquest</h2>
+        <p>
+          EMore98 photographed{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Longines_Conquest_2024.jpg">
+            Longines Conquest 2024
+          </a>
+          . The photograph and our edit are available under {shareAlike}.
+        </p>
+      </section>
+      <section>
+        <h2>TAG Heuer Formula 1</h2>
+        <p>
+          사나운 photographed the{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Tag_Heuer_Formula_1_Calibre_5_Automatic_(WAZ2011.BA0842).jpg">
+            TAG Heuer Formula 1 Calibre 5 Automatic (WAZ2011.BA0842)
+          </a>
+          . The photograph and our edit are available under {shareAlike}.
+        </p>
+      </section>
+      <section>
+        <h2>Heading out</h2>
+        <p>
+          Our separate lifestyle film combines a watch strap close-up by{' '}
+          <a href="https://www.pexels.com/video/person-removing-a-watch-on-the-wrist-6328385/">kaboompics</a>{' '}
+          with street scenes by{' '}
+          <a href="https://www.pexels.com/video/man-walking-while-looking-at-his-watch-5636185/">
+            Ono Kosuki
+          </a>{' '}
+          and{' '}
+          <a href="https://www.pexels.com/video/man-walking-outside-a-building-3206296/">cottonbro studio</a>.
+          We edited and retimed the clips under the{' '}
+          <a href="https://www.pexels.com/license/">Pexels licence</a>.
+        </p>
+        <p>
+          Aleksander Hatton Watches is an independent dealer. No endorsement by the brands, photographers or
+          people pictured is implied.
+        </p>
+      </section>
+    </div>
+  );
+}
+
 function SellInfo({ type }: { type?: string }) {
   const brand = type && buyingBrands[type];
   return (
@@ -100,6 +160,7 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
         {policy.paragraphs.map((p) => (
           <p key={p}>{p}</p>
         ))}
+        {r.key === 'photography' && <FilmCredits />}
         <a href="/contact" className="inline-link">
           Contact us <ArrowRight />
         </a>

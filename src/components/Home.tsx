@@ -150,12 +150,14 @@ function FilmReel() {
               ))}
             </div>
           </div>
-          <div className="film-credit" key={clip.file}>
-            <span>
-              {clip.name}
-              <small>{clip.ref}</small>
-            </span>
-          </div>
+          {clip.caption && (
+            <div className="film-credit" key={clip.file}>
+              <span>
+                {clip.name}
+                <small>{clip.caption}</small>
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </section>
