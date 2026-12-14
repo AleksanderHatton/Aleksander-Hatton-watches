@@ -365,7 +365,9 @@ function Header({ data }: { data: PageData }) {
             <a href="/sell-your-watch">Sell</a>
             <a href="/watch-guides">Guides</a>
             <a href="/watch-guides/owning-a-watch">Aftercare</a>
-            <a href="/about">About</a>
+            <a href="/about" aria-current={data.route.kind === 'about' ? 'page' : undefined}>
+              About
+            </a>
           </nav>
           <div className="utilities glass">
             <button
@@ -399,7 +401,7 @@ function Header({ data }: { data: PageData }) {
           {drawer === 'Menu' ? (
             <nav className="mobile-links">
               {links.map(([href, title]) => (
-                <a href={href} key={href}>
+                <a href={href} key={href} aria-current={data.route.path === href ? 'page' : undefined}>
                   {title}
                   <ArrowUpRight />
                 </a>

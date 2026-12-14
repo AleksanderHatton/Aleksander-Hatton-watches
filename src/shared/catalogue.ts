@@ -1,5 +1,5 @@
 import type { Watch } from '../types';
-import { buyingBrands, guides, policies } from './content';
+import { buyingBrands, founder, guides, policies } from './content';
 export const DEFAULT_ORIGIN = 'https://www.ahwatches.com';
 export const PAGE_SIZE = 24;
 export const slug = (s: string) =>
@@ -164,10 +164,13 @@ export function metadata(data: PageData) {
     title = `${guides[r.key!].title} | Aleksander Hatton`;
     description = guides[r.key!].summary;
   }
+  if (r.kind === 'about') {
+    title = `Meet ${founder.name} | Aleksander Hatton Watches`;
+    description = `Meet ${founder.name}, founder and CEO of Aleksander Hatton Watches. Discover how buying and selling watches at university inspired a shop for first-time buyers.`;
+  }
   const names: Record<string, string> = {
     guides: 'Watch Guides',
     contact: 'Contact',
-    about: 'About Aleksander Hatton',
     account: 'Your Account',
     admin: 'Dealer Dashboard',
     notfound: 'Page Not Found',
@@ -181,7 +184,8 @@ export function metadata(data: PageData) {
     data.origin +
     (w ? watchUrl(w) : r.path) +
     (r.kind === 'catalogue' && r.page > 1 ? `?page=${r.page}` : '');
-  return { title, description, canonical, noindex, image: w ? images(w)[0] : undefined };
+  const image = w ? images(w)[0] : r.kind === 'about' ? data.origin + '/media/speedmaster.webp' : undefined;
+  return { title, description, canonical, noindex, image };
 }
 export function schema(data: PageData) {
   const org = {
@@ -192,9 +196,26 @@ export function schema(data: PageData) {
     logo: data.origin + '/favicon.png',
     telephone: '+447469478871',
     email: 'inquiries@ahwatches.com',
+    ...(data.route.kind === 'about' && {
+      founder: {
+        '@type': 'Person',
+        name: founder.name,
+        jobTitle: founder.jobTitle,
+        image: data.origin + founder.photo,
+      },
+    }),
   };
   const graph: any[] = [org];
   const m = metadata(data);
+  if (data.route.kind === 'about') {
+    graph.push({
+      '@type': 'AboutPage',
+      url: m.canonical,
+      name: m.title,
+      description: m.description,
+      about: { '@id': org['@id'] },
+    });
+  }
   const w = data.watch;
   if (w && images(w).length) {
     graph.push({

@@ -1,4 +1,10 @@
 // Public editorial content: no invented reference specifications or showroom claims.
+export const founder = {
+  name: 'Leo Aleksander Hatton',
+  jobTitle: 'Founder & CEO',
+  photo: '/media/leo-hatton.jpg',
+};
+
 export const buyingBrands: Record<string, { name: string; models: string; detail: string }> = {
   'tag-heuer': {
     name: 'TAG Heuer',
@@ -179,8 +185,9 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
   photography: {
     title: 'Photography and film',
     paragraphs: [
-      'The homepage and first watch guide feature real watches photographed for comparison. For the exact watch, its condition and what comes with it, see the photographs in each listing.',
+      'The homepage, About page and first watch guide feature photographs of real watches. For the exact watch, its condition and what comes with it, see the photographs in each listing.',
       'We cropped and colour graded the photographs, added camera movement and edited them into short films. The credits and licences below also cover the still frames from those films.',
+      'Leo supplied his portrait for the About page. The camera and loupe images in the behind-the-scenes section are AI-generated illustrations.',
     ],
   },
 };

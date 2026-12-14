@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   emptyPage,
   metadata,
+  schema,
   routeFor,
   films,
   watchFilms,
@@ -15,6 +16,34 @@ import {
 } from '../src/shared/catalogue';
 import Storefront from '../src/components/Storefront';
 import { loadPage } from '../netlify/functions/_catalogue';
+
+test('About tells the founder story and links to the shop without relying on live stock', () => {
+  const data = emptyPage('/about');
+  const html = renderToStaticMarkup(React.createElement(Storefront, { data }));
+  const main = html.split('<main')[1].split('</main>')[0];
+  assert.match(html, /href="\/about" aria-current="page"/);
+  assert.match(main, /<h1>Leo Aleksander Hatton<\/h1>/);
+  assert.match(main, /Founder &amp; CEO/);
+  assert.match(main, /university in Sheffield/);
+  assert.match(main, /Marketing &amp; Photography/);
+  assert.match(main, /Watch Buying &amp; Sales/);
+  assert.doesNotMatch(main, /supabase\.co|href="\/watch\//);
+  const photos = [...main.matchAll(/<img [^>]*src="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(photos.length, 4);
+  for (const src of photos) assert(src.startsWith('/media/') && existsSync('public' + src));
+  for (const url of ['/contact', '/shop', '/sold-watches', '/sell-your-watch', firstGuide]) {
+    assert(main.includes(`href="${url}"`));
+    assert.notEqual(routeFor(url).kind, 'notfound');
+  }
+  const graph = schema(data)['@graph'];
+  const org = graph.find((entry) => entry['@type'] === 'Organization');
+  assert.equal(org.founder.name, 'Leo Aleksander Hatton');
+  assert.equal(org.founder.jobTitle, 'Founder & CEO');
+  assert.equal(org.founder.image, data.origin + photos[0]);
+  assert.equal(graph.find((entry) => entry['@type'] === 'AboutPage').about['@id'], org['@id']);
+  assert(metadata(data).title.includes(org.founder.name));
+  assert.equal(metadata(data).canonical, data.origin + '/about');
+});
 
 test('catalogue links preserve only recognised budgets, availability and sort options', () => {
   const path = '/shop/tag-heuer?budget=200-500&available=1&sort=low&q=TAG+Heuer';

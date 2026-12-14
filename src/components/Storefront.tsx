@@ -6,6 +6,7 @@ import type { Watch } from '../types';
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, WHATSAPP_URL } from '../lib/contact';
 import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
 import Guides from './Guides';
+import About from './About';
 import ShopShell from './ShopShell';
 import Home from './Home';
 import { Catalogue, Product } from './Watches';
@@ -169,37 +170,7 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
   }
   if (r.kind === 'account' || r.kind === 'admin')
     return <div className="account-page">{account || <p>Checking your account…</p>}</div>;
-  if (r.kind === 'about')
-    return (
-      <section className="split-feature about">
-        <div className="split-copy">
-          <p className="kicker">About us</p>
-          <h1>Aleksander Hatton Watches</h1>
-          <p>
-            We’re an independent watch dealer in Sheffield. We buy and sell pre-owned watches, with a focus on
-            helping you choose your first one.
-          </p>
-          <p>
-            You can start with a budget and a wrist measurement. We’ll help you work out what fits, explain
-            the condition and show you exactly what comes with each watch.
-          </p>
-          <div className="actions">
-            <a className="primary" href="/contact">
-              Talk to us <ArrowRight />
-            </a>
-            <a className="secondary" href="/sold-watches">
-              Sold archive
-            </a>
-          </div>
-        </div>
-        <div className="editorial-image">
-          <img
-            src="https://ixbkkswkemwvrukqfdaf.supabase.co/storage/v1/object/public/watch-images/catalogue/b0bffa7a-b9d2-4b78-9ce3-02ab552bbe39.jpg"
-            alt="TAG Heuer Carrera CV2014 held in a white glove"
-          />
-        </div>
-      </section>
-    );
+  if (r.kind === 'about') return <About />;
   if (['sell', 'contact'].includes(r.kind)) {
     const contact = r.kind === 'contact',
       sell = r.kind === 'sell';
