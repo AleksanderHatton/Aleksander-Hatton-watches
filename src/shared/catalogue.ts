@@ -134,7 +134,7 @@ export function metadata(data: PageData) {
   if (r.kind === 'product' && w) {
     title = `${identity(w)} | ${w.status === 'Sold' ? 'Sold' : w.status === 'Reserved' ? 'Reserved' : 'Pre-Owned'} | Aleksander Hatton`;
     description =
-      `${identity(w)}. ${w.status === 'Sold' ? 'This example has sold. Browse current stock or request another.' : w.status === 'Reserved' ? 'This example is reserved. Enquire about availability.' : `Available at ${money(w.price)}.`} ${w.condition ? `Condition: ${w.condition}. ` : ''}${w.description || 'View photographs and details of this individual watch.'}`.slice(
+      `${identity(w)}. ${w.status === 'Sold' ? 'This example has sold. Browse our available watches.' : w.status === 'Reserved' ? 'This example is reserved. Enquire about availability.' : `Available at ${money(w.price)}.`} ${w.condition ? `Condition: ${w.condition}. ` : ''}${w.description || 'View photographs and details of this individual watch.'}`.slice(
         0,
         300,
       );
