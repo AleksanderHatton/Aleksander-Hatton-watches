@@ -100,7 +100,6 @@ export default function CustomerReviews() {
               )}
             </div>
             <div className="feedback-product">
-              {review.photo && <img src={review.photo} width="48" height="48" loading="lazy" alt="" />}
               <div>
                 {review.archive ? (
                   <a href={review.archive}>{review.product}</a>

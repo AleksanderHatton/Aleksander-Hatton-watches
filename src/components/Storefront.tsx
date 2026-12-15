@@ -11,10 +11,19 @@ import ShopShell from './ShopShell';
 import Home from './Home';
 import { Catalogue, Product } from './Watches';
 
-function FilmCredits() {
+function PhotographyCredits() {
   const shareAlike = <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>;
   return (
     <div className="photo-rights">
+      <section>
+        <h2>First watch guide photograph</h2>
+        <p>
+          Olaf Köster photographed the{' '}
+          <a href="https://commons.wikimedia.org/wiki/File:Oris_Aquis_Depth_Gauge.jpeg">Oris Aquis Depth Gauge</a>{' '}
+          for Oris. The original and our resized WebP versions are available under{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/3.0/de/deed.en">CC BY-SA 3.0 DE</a>.
+        </p>
+      </section>
       <section>
         <h2>Behind the scenes</h2>
         <p>
@@ -177,7 +186,7 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
         {policy.paragraphs.map((p) => (
           <p key={p}>{p}</p>
         ))}
-        {r.key === 'photography' && <FilmCredits />}
+        {r.key === 'photography' && <PhotographyCredits />}
         <a href="/contact" className="inline-link">
           Contact us <ArrowRight />
         </a>

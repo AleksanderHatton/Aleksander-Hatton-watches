@@ -250,8 +250,12 @@ export default function Home({ data }: { data: PageData }) {
         <div className="editorial-image">
           <img
             loading="lazy"
-            src="https://ixbkkswkemwvrukqfdaf.supabase.co/storage/v1/object/public/watch-images/catalogue/006c502e-b0df-4ee0-a274-6e3a64b84793.jpg"
-            alt="TAG Heuer Aquaracer CAF7010 held in a white glove"
+            src="/media/oris-aquis-depth-gauge.webp"
+            srcSet="/media/oris-aquis-depth-gauge-768.webp 768w, /media/oris-aquis-depth-gauge.webp 1728w"
+            sizes="(max-width: 760px) 94vw, (max-width: 1880px) 44vw, 830px"
+            width="1728"
+            height="1361"
+            alt="Oris Aquis Depth Gauge with a black dial, yellow depth scale and black rubber strap"
           />
         </div>
         <div className="split-copy">

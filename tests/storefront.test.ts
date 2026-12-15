@@ -138,6 +138,50 @@ test('the three photographed models have credits and only documented references 
   ])
     assert(credits.includes(value));
 });
+test('homepage editorial photographs and inventory photographs come from separate sources', () => {
+  const stockPhoto = 'https://example.supabase.co/storage/v1/object/public/watch-images/catalogue/watch.jpg';
+  const data = emptyPage('/');
+  data.watches = [
+    {
+      id: 'af28d477-ca8b-4fc6-86f9-689cc762443a',
+      brand: 'TAG Heuer',
+      model: 'Aquaracer',
+      reference: 'CAF7010',
+      year: 'Unknown',
+      condition: 'Good',
+      price: 795,
+      box: 'No',
+      papers: 'No',
+      description: '',
+      createdAt: '2026-12-14T10:00:00Z',
+      image: stockPhoto,
+      images: [stockPhoto],
+      status: 'Available',
+    },
+  ];
+  const page = renderToStaticMarkup(React.createElement(Storefront, { data }));
+  const arrivals = page.split('class="arrivals-track"')[1].split('</section>')[0];
+  assert(arrivals.includes(`src="${stockPhoto}"`));
+  assert(!arrivals.includes('/media/'));
+  const guide = page.split('class="editorial-image"')[1].split('</div>')[0];
+  for (const file of ['oris-aquis-depth-gauge.webp', 'oris-aquis-depth-gauge-768.webp']) {
+    assert(guide.includes('/media/' + file));
+    assert(existsSync('public/media/' + file));
+  }
+  const reviews = page.split('id="feedback-cards"')[1].split('</ul>')[0];
+  assert.doesNotMatch(reviews, /<img\b/);
+  assert.match(reviews, /href="\/watch\//);
+  const uploadedPhotos = [...page.matchAll(/<img [^>]*src="([^"]+)"/g)]
+    .map((match) => match[1])
+    .filter((url) => url.includes('/storage/v1/object/public/watch-images/'));
+  assert.deepEqual(uploadedPhotos, [stockPhoto]);
+  const credits = renderToStaticMarkup(
+    React.createElement(Storefront, { data: emptyPage('/policies/photography') }),
+  );
+  assert.match(credits, /Olaf Köster/);
+  assert.match(credits, /File:Oris_Aquis_Depth_Gauge\.jpeg/);
+  assert.match(credits, /creativecommons\.org\/licenses\/by-sa\/3\.0\/de/);
+});
 test('sourcing is retired and both guides are discoverable before JavaScript loads', () => {
   for (const path of ['/source', '/source-a-watch']) assert.equal(routeFor(path).redirect, '/shop');
   assert(!staticPaths.includes('/source-a-watch'));

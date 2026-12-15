@@ -184,8 +184,8 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
   photography: {
     title: 'Photography and film',
     paragraphs: [
-      'The homepage, About page and first watch guide feature photographs of real watches. For the exact watch, its condition and what comes with it, see the photographs in each listing.',
-      'We cropped and colour graded the photographs, added camera movement and edited them into short films. The credits and licences below also cover the still frames from those films.',
+      'Licensed watch photographs illustrate the homepage, About page and first watch guide. Each inventory listing shows photographs of the individual watch and its condition.',
+      'We edited selected photographs into short films and used still frames from those films as preview images. The credits and licences are listed below.',
       'The equipment photographs on the About page illustrate the work behind each listing. They were taken by the photographers credited below.',
     ],
   },
