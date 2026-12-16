@@ -8,6 +8,8 @@ import {
   ChevronRight,
   Search,
   Plus,
+  Play,
+  FileText,
   ZoomIn,
   ZoomOut,
   X,
@@ -26,6 +28,8 @@ import {
   type PageData,
 } from '../shared/catalogue';
 import type { Watch } from '../types';
+import { RequestCard, RequestDialog } from './ConditionReport';
+import { fitRows, reportDate, reportRef } from '../shared/condition';
 import { Modal, Save } from './ShopShell';
 
 export function WatchCard({ watch: w }: { watch: Watch }) {
@@ -252,7 +256,7 @@ export function Catalogue({ data }: { data: PageData }) {
   );
 }
 
-function Gallery({ watch: w }: { watch: Watch }) {
+function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
   const photos = images(w);
   const [index, set] = useState(0);
   const [large, open] = useState(false);
@@ -260,9 +264,11 @@ function Gallery({ watch: w }: { watch: Watch }) {
   const [origin, focus] = useState('50% 50%');
   const finger = useRef([0, 0]);
   const thumbs = useRef<HTMLDivElement>(null);
-  const current = index < photos.length ? index : 0;
+  const count = photos.length + 1;
+  const current = index < count ? index : 0;
+  const teaser = current === photos.length;
   function move(delta: number) {
-    set((i) => (i + delta + photos.length) % photos.length);
+    set((i) => (i + delta + count) % count);
     zoom(false);
   }
   useEffect(() => {
@@ -273,7 +279,7 @@ function Gallery({ watch: w }: { watch: Watch }) {
   }, [current]);
   if (!photos.length) return <p className="empty-state">Contact us for photographs of this watch.</p>;
   function stage(full: boolean) {
-    const magnify = full && zoomed;
+    const magnify = full && zoomed && !teaser;
     return (
       <div
         className={'stage' + (magnify ? ' magnify' : '')}
@@ -292,39 +298,46 @@ function Gallery({ watch: w }: { watch: Watch }) {
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) move(dx > 0 ? -1 : 1);
         }}
       >
-        <button
-          className="main-image"
-          aria-label={full ? (magnify ? 'Zoom out' : 'Zoom in') : 'Enlarge photograph'}
-          data-focus
-          onClick={(e) => {
-            if (!full) {
-              open(true);
-              return;
-            }
-            const box = e.currentTarget.getBoundingClientRect();
-            focus(
-              e.detail
-                ? (100 * (e.clientX - box.left)) / box.width +
-                    '% ' +
-                    (100 * (e.clientY - box.top)) / box.height +
-                    '%'
-                : '50% 50%',
-            );
-            zoom(!zoomed);
-          }}
-        >
-          <img
-            key={photos[current]}
-            style={{ transformOrigin: magnify ? origin : undefined }}
-            src={photos[current]}
-            alt={identity(w) + ' – photograph ' + (current + 1)}
-            width="1200"
-            height="1200"
-            fetchPriority="high"
-          />
-          <span className="round">{magnify ? <ZoomOut /> : <ZoomIn />}</span>
-        </button>
-        {photos.length > 1 && (
+        {teaser ? (
+          <div className="report-slide">
+            <img src={photos[0]} alt="" />
+            <RequestCard watch={w} open={request} teaser />
+          </div>
+        ) : (
+          <button
+            className="main-image"
+            aria-label={full ? (magnify ? 'Zoom out' : 'Zoom in') : 'Enlarge photograph'}
+            data-focus
+            onClick={(e) => {
+              if (!full) {
+                open(true);
+                return;
+              }
+              const box = e.currentTarget.getBoundingClientRect();
+              focus(
+                e.detail
+                  ? (100 * (e.clientX - box.left)) / box.width +
+                      '% ' +
+                      (100 * (e.clientY - box.top)) / box.height +
+                      '%'
+                  : '50% 50%',
+              );
+              zoom(!zoomed);
+            }}
+          >
+            <img
+              key={photos[current]}
+              style={{ transformOrigin: magnify ? origin : undefined }}
+              src={photos[current]}
+              alt={identity(w) + ' – photograph ' + (current + 1)}
+              width="1200"
+              height="1200"
+              fetchPriority="high"
+            />
+            <span className="round">{magnify ? <ZoomOut /> : <ZoomIn />}</span>
+          </button>
+        )}
+        {count > 1 && (
           <>
             <button className="round prev" aria-label="Previous photo" onClick={() => move(-1)}>
               <ChevronLeft />
@@ -333,7 +346,7 @@ function Gallery({ watch: w }: { watch: Watch }) {
               <ChevronRight />
             </button>
             <span aria-live="polite" className="count">
-              {current + 1} / {photos.length}
+              {current + 1} / {count}
             </span>
           </>
         )}
@@ -354,6 +367,17 @@ function Gallery({ watch: w }: { watch: Watch }) {
             <img src={url} alt="" loading="lazy" />
           </button>
         ))}
+        <button
+          className="report-thumb"
+          aria-label="Show condition report preview"
+          aria-pressed={teaser}
+          onClick={() => {
+            set(photos.length);
+            zoom(false);
+          }}
+        >
+          {w.hasVideo ? <Play fill="currentColor" /> : <FileText />}
+        </button>
       </div>
       {large && (
         <Modal
@@ -397,7 +421,9 @@ function WatchNotes({ text }: { text: string }) {
   );
 }
 export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) => void }) {
+  const [requesting, request] = useState(false);
   const w = data.watch!,
+    r = w.report || {},
     sold = w.status === 'Sold',
     available = w.status === 'Available';
   const included = (v: string) => (v === 'Yes' ? 'Included' : v === 'No' ? 'Not included' : 'Not confirmed');
@@ -408,7 +434,7 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
         <a href={brandUrl(w.brand)}>{w.brand}</a> / <span>{w.reference || w.model}</span>
       </nav>
       <div className="product-layout">
-        <Gallery watch={w} />
+        <Gallery watch={w} request={() => request(true)} />
         <section className="product-info">
           <div className="status-line">
             <span className={'status ' + (available ? 'available' : '')}>
@@ -440,6 +466,8 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
               Ask about this watch
             </a>
           </div>
+          <RequestCard watch={w} open={() => request(true)} />
+          {requesting && <RequestDialog watch={w} close={() => request(false)} />}
           <div className="policy-links">
             <a href="/policies/shipping">Delivery</a>
             <a href="/policies/returns">Returns</a>
@@ -453,15 +481,26 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
             </summary>
             <dl className="specs">
               {[
+                ['AHW reference', reportRef(w)],
+                ['Brand', w.brand],
                 ['Reference', w.reference],
                 ['Year', w.year],
                 ['Condition', w.condition],
                 ['Box', included(w.box)],
                 ['Papers', included(w.papers)],
                 ['Movement', w.movement],
-                ['Case size', w.caseSize],
+                ['Calibre', r.calibre],
                 ['Dial', w.dialColour],
-                ['Material', w.material],
+                ['Case material', w.material],
+                ['Strap / bracelet', r.strapMaterial],
+                ['Clasp', r.clasp],
+                ['Crystal', r.crystal],
+                ['Accessories', r.scope],
+                ['Pressure test', r.pressureTest],
+                ['Inspection date', reportDate(r.inspectionDate)],
+                ['Inspected at', r.inspectedAt],
+                ['Inspection status', r.inspectionStatus],
+                ['Serial number', '•••••••'],
               ]
                 .filter(([, v]) => v)
                 .map(([k, v]) => (
@@ -470,6 +509,29 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
                     <dd>{v}</dd>
                   </div>
                 ))}
+            </dl>
+          </details>
+          <details open>
+            <summary>
+              Measurements and fit <Plus />
+            </summary>
+            <dl className="specs">
+              {fitRows(w).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+              {!r.maxWrist && (
+                <div>
+                  <dt>Max wrist size</dt>
+                  <dd>
+                    <a className="text-link" href={enquiryUrl('contact', w)}>
+                      Ask us to measure
+                    </a>
+                  </dd>
+                </div>
+              )}
             </dl>
           </details>
           <details open>
@@ -499,6 +561,12 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
               Will it fit my wrist? <Plus />
             </summary>
             <p>
+              {r.maxWrist && (
+                <>
+                  This watch fits a wrist up to {r.maxWrist} mm ({(Number(r.maxWrist) / 25.4).toFixed(1)}{' '}
+                  inches) as supplied.{' '}
+                </>
+              )}
               Measure around your wrist with a strip of paper and a ruler.{' '}
               <a className="text-link" href={enquiryUrl('contact', w)}>
                 Send us your measurement

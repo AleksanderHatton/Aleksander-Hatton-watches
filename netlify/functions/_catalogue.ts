@@ -12,6 +12,8 @@ import {
 } from '../../src/shared/catalogue';
 export const PUBLIC_FIELDS =
   'id,brand,model,reference,year,condition,box,papers,price,image,images,status,description,created_at,updated_at,sold_at,movement,case_size,dial_colour,material,service_notes,warranty_notes,mpn,gtin';
+// Only for server queries. toWatch strips all private keys before serialization.
+export const REPORT_FIELDS = `${PUBLIC_FIELDS},watch_condition_reports(details,video_path)` as const;
 export function origin() {
   return (process.env.SITE_URL || DEFAULT_ORIGIN).replace(/\/+$/, '');
 }
@@ -64,7 +66,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
   if (route.kind === 'product') {
     const { data: row, error } = await db
       .from('watches')
-      .select(PUBLIC_FIELDS)
+      .select(REPORT_FIELDS)
       .eq('id', route.key)
       .maybeSingle();
     if (error) throw error;

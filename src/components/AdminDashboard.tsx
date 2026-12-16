@@ -7,6 +7,8 @@ import { Watch, ValuationRequest, Order, ContactSubmission } from '../types';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_WATCH_IMAGE, getWatchCoverImage } from '../lib/images';
 import { migrateDataImage, uploadImageFile } from '../lib/uploads';
+import { ReportEditor, ReportRequests, uploadClip } from './ReportEditor';
+import { reportUrl, type ConditionDetails } from '../shared/condition';
 import { MAX_STOCK_IMAGES, WATCH_CONDITIONS } from '../shared/watch-options';
 import EbaySettings, { EbayData, EbayWatchFields, emptyEbayForm, ebayPayload, formFromListing, ebayItemUrl } from './EbaySettings';
 
@@ -37,7 +39,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     currentCatalogCount: 0
   });
 
-  const [activeTab, setActiveTab] = useState<'stock' | 'valuations' | 'orders' | 'messages' | 'emails'>('stock');
+  const [activeTab, setActiveTab] = useState<'stock' | 'reports' | 'valuations' | 'orders' | 'messages' | 'emails'>('stock');
   const [loading, setLoading] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [savingStock, setSavingStock] = useState(false);
@@ -48,6 +50,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   // For adding/editing stock
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState('');
+  const [report, setReport] = useState<ConditionDetails>({});
+  const [videoPath, setVideoPath] = useState('');
+  const [clip, setClip] = useState<File | null>(null);
+  const [clipProgress, setClipProgress] = useState<number | null>(null);
   const [stockForm, setStockForm] = useState({
     brand: '',
     model: '',
@@ -304,8 +310,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         sourceImages.map(image => migrateDataImage(image, 'watch'))
       );
 
+      let savedPath = videoPath;
+      if (clip) {
+        setClipProgress(0);
+        savedPath = await uploadClip(clip, setClipProgress);
+        setVideoPath(savedPath);
+        setClip(null);
+        setClipProgress(null);
+      }
       const payload = {
         ...stockForm,
+        report, videoPath: savedPath,
         price: priceNum,
         image: imagesToSubmit[0],
         images: imagesToSubmit,
@@ -325,6 +340,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     } catch (err: any) {
       setErrorStock(err.message || 'Error occurred saving modifications.');
     } finally {
+      setClipProgress(null);
       setSavingStock(false);
     }
   };
@@ -333,6 +349,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     setEbayForm(formFromListing(ebayData.listings.find(l => l.watch_id === watch.id)));
     setIsEditing(true);
     setEditingId(watch.id);
+    setReport(watch.report || {});
+    setClip(null);
+    setVideoPath(watch.videoPath || '');
+    setErrorStock('');
     setStockForm({
       brand: watch.brand,
       model: watch.model,
@@ -372,6 +392,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     setEbayForm({ ...emptyEbayForm(), enabled: Boolean(ebayData.settings?.auto_list_new) });
     setIsEditing(false);
     setEditingId('');
+    setReport({});
+    setClip(null);
+    setVideoPath('');
+    setErrorStock('');
     setStockForm({
       brand: '',
       model: '',
@@ -515,6 +539,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       <div className="flex flex-wrap border-b border-zinc-200 gap-2">
         {[
           { id: 'stock', label: 'Inventory Management', icon: Plus },
+          { id: 'reports', label: 'Report requests', icon: FileText },
           { id: 'valuations', label: 'Valuation Submissions', count: valuations.length, icon: FileText },
           { id: 'orders', label: 'Client orders', count: orders.length, icon: ListOrdered },
           { id: 'messages', label: 'Contact desk message logs', count: contacts.length, icon: MessageSquare },
@@ -547,6 +572,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       {/* Tab Contents */}
       <div className="space-y-6">
         
+        {activeTab === 'reports' && <ReportRequests />}
         {/* VIEW 1: INVENTORY MANAGER */}
         {activeTab === 'stock' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -818,18 +844,22 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <legend className="text-sm">Verified specifications and Google product data</legend>
                   <p className="text-xs text-zinc-600">Leave anything unverified blank. Only enter a manufacturer's MPN or GTIN you have confirmed; do not use a serial number.</p>
                   {(['movement','caseSize','dialColour','material','serviceNotes','warrantyNotes','mpn','gtin'] as const).map(key=>(
-                    <label key={key} className="block text-sm">{{movement:'Movement',caseSize:'Case size',dialColour:'Dial colour',material:'Material',serviceNotes:'Service / inspection notes',warrantyNotes:'Actual warranty terms',mpn:'Verified manufacturer part number',gtin:'Verified GTIN'}[key]}
+                    <label key={key} className="block text-sm">{{movement:'Movement',caseSize:'Case size (include mm)',dialColour:'Dial colour',material:'Case material',serviceNotes:'Service / inspection notes',warrantyNotes:'Actual warranty terms',mpn:'Verified manufacturer part number',gtin:'Verified GTIN'}[key]}
                       <input name={key} value={stockForm[key]} onChange={handleStockInputChange} className="block w-full border border-zinc-200 p-2 mt-1" />
                     </label>
                   ))}
                   <p className="text-xs">Use <b>Sold</b> to retain the listing in the archive. Each physical watch needs its own record, even when its reference matches another watch.</p>
                 </fieldset>
 
+                <ReportEditor key={editingId} value={report} change={setReport} disabled={savingStock}
+                  videoPath={videoPath} file={clip} choose={file=>{setClip(file); if (!file) setVideoPath('');}}
+                  progress={clipProgress}/>
                 <EbayWatchFields data={ebayData} form={ebayForm} setForm={setEbayForm} suggested={Math.round(Number(stockForm.price || 0) * (1 + Number(ebayData.settings?.markup_percent || 0) / 100) * 100) / 100} />
 
+                {errorStock && <p role="alert" className="text-red-800">{errorStock}</p>}
                 <div className="flex gap-2.5 pt-2">
                   {isEditing && (
-                    <button
+                    <button disabled={savingStock}
                       type="button"
                       onClick={resetStockForm}
                       className="px-4 py-2 border border-zinc-200 rounded bg-transparent hover:bg-zinc-100 text-zinc-700 tracking-wider text-[10px] uppercase font-bold"
@@ -843,7 +873,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     className="flex-1 bg-[#C5A880] hover:bg-[#D5B890] disabled:cursor-not-allowed disabled:opacity-60 text-black font-semibold uppercase tracking-wider text-[10px] py-2.5 rounded shadow flex items-center justify-center gap-2"
                   >
                     {(savingStock || uploadingImages) && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                    {uploadingImages
+                    {clipProgress !== null ? 'UPLOADING VIDEO ' + clipProgress + '%' : uploadingImages
                       ? 'UPLOADING PHOTOS...'
                       : savingStock
                         ? (isEditing ? 'COMMITTING EDITS...' : 'PUBLISHING...')
@@ -887,6 +917,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         <p className="text-[10px] text-zinc-700 font-mono mt-0.5">
                           Ref: {watch.reference} | Year: {watch.year} | £{watch.price.toLocaleString()}
                         </p>
+                        <a className="text-xs underline" target="_blank" rel="noopener noreferrer" href={reportUrl(watch)}>
+                          {watch.hasVideo ? 'Preview report and video' : 'Preview report'}
+                        </a>
                         {ebayData.listings.filter(l => l.watch_id === watch.id).map(link => <div key={link.watch_id} className="text-xs mt-2 space-y-1 max-w-md">
                           <p>eBay: <b>{link.state}</b> · £{Number(link.price).toFixed(2)} {link.item_id && <a className="underline" href={ebayItemUrl(link.item_id, ebayData.environment)} target="_blank" rel="noopener noreferrer">View listing</a>}</p>
                           <p className="text-zinc-500">Last checked: {link.last_synced_at ? new Date(link.last_synced_at).toLocaleString('en-GB') : 'Waiting for worker'}</p>
@@ -902,7 +935,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                       <button
-                        onClick={() => startEdit(watch)}
+                        disabled={savingStock || uploadingImages} onClick={() => startEdit(watch)}
                         className="p-1.5 bg-zinc-50 hover:bg-[#FAF6F0] border border-zinc-200 rounded-sm hover:border-[#C5A880] text-zinc-700 hover:text-[#C5A880] transition-colors"
                         title="Edit watch features"
                       >

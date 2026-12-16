@@ -6,6 +6,7 @@ import { apiFetch } from './lib/api';
 import { getCurrentUserProfile, supabase } from './lib/supabase';
 import type { Watch } from './types';
 import { pathFromView, CONTACT_EMAIL } from './lib/contact';
+const ReportPage = React.lazy(() => import('./components/ReportPage'));
 const ValuationForm = React.lazy(() => import('./components/ValuationForm'));
 const CheckoutModal = React.lazy(() => import('./components/CheckoutModal'));
 const AuthModal = React.lazy(() => import('./components/AuthModal'));
@@ -275,6 +276,11 @@ export default function App() {
         form={form}
         account={account}
         contactForm={<ContextContact />}
+        reportPage={data.route.kind === 'condition' && (
+          <Suspense fallback={<p role="status">Opening the report…</p>}>
+            <ReportPage id={data.route.key!} />
+          </Suspense>
+        )}
       />
       <Suspense fallback={null}>
         {checkout && (

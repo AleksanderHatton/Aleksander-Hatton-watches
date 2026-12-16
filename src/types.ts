@@ -1,3 +1,4 @@
+import type { ConditionDetails } from "./shared/condition";
 export interface Watch {
   id: string;
   brand: string;
@@ -24,6 +25,9 @@ export interface Watch {
   warrantyNotes?: string;
   mpn?: string;
   gtin?: string;
+  report?: ConditionDetails;
+  hasVideo?: boolean;
+  videoPath?: string; // Dealer inventory responses only.
 }
 
 export interface ValuationRequest {

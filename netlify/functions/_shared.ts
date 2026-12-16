@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
+import { publicKeys, type ConditionDetails } from '../../src/shared/condition';
 import { MAX_STOCK_IMAGES } from '../../src/shared/watch-options';
 import { CONTACT_EMAIL } from '../../src/lib/contact';
 
@@ -179,7 +180,11 @@ export async function sendEmail(params: { subject: string; html: string; to?: st
 }
 
 export function toWatch(row: any) {
+  const details = row.watch_condition_reports?.details || {};
+  const report: ConditionDetails = {};
+  for (const key of publicKeys) if (typeof details[key] === 'string') report[key] = details[key];
   return {
+    report, hasVideo: Boolean(row.watch_condition_reports?.video_path),
     id: row.id,
     brand: row.brand || '',
     model: row.model || '',
@@ -196,8 +201,8 @@ export function toWatch(row: any) {
     createdAt: row.created_at || row.createdAt || '',
     updatedAt: row.updated_at || row.created_at || '',
     soldAt: row.sold_at || '',
-    movement: row.movement || '', caseSize: row.case_size || '',
-    dialColour: row.dial_colour || '', material: row.material || '',
+    movement: row.movement || details.movement || '', caseSize: row.case_size || details.caseSize || '',
+    dialColour: row.dial_colour || details.dialColour || '', material: row.material || details.material || '',
     serviceNotes: row.service_notes || '', warrantyNotes: row.warranty_notes || '',
     mpn: row.mpn || '', gtin: row.gtin || '',
   };

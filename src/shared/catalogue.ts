@@ -88,6 +88,8 @@ export function routeFor(input: string): Route {
   if (path === '/shop' || path === '/sold-watches') return { ...base, ...filters, kind: 'catalogue' };
   if (/^\/watch\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(path))
     return { ...base, kind: 'product', key: path.split('/')[2] };
+  if (/^\/watch\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/condition$/i.test(path))
+    return { ...base, kind: 'condition', key: path.split('/')[2] };
   if (/^\/shop\/[a-z0-9-]+$/.test(path))
     return { ...base, ...filters, kind: 'catalogue', brand: path.split('/')[2] };
   if (path === '/sell-your-watch') return { ...base, kind: 'sell' };
@@ -136,7 +138,7 @@ export function metadata(data: PageData) {
     'Find your first pre-owned watch. Browse watches from £200, compare condition and fit, or ask our independent Sheffield team for help.';
   let noindex =
     Boolean(data.noindex) ||
-    ['account', 'admin', 'notfound'].includes(r.kind) ||
+    ['account', 'admin', 'condition', 'notfound'].includes(r.kind) ||
     data.status >= 400 ||
     Boolean(r.query || r.budget || r.sort || r.available);
   if (r.kind === 'product' && w) {
@@ -172,6 +174,7 @@ export function metadata(data: PageData) {
     guides: 'Watch Guides',
     contact: 'Contact',
     account: 'Your Account',
+    condition: 'Watch condition report',
     admin: 'Dealer Dashboard',
     notfound: 'Page Not Found',
   };

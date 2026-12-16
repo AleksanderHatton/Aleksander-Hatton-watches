@@ -162,6 +162,7 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
     title: 'Privacy',
     paragraphs: [
       'We use the contact details, watch information, photographs and order details you provide to respond to enquiries, assess watches, manage accounts and fulfil purchases. We do not add you to a marketing list just because you submit an enquiry.',
+      'When you request a condition report, we record your email address, the watch and the time of the request. A cookie gives this browser access to that report for one hour. We do not subscribe you to marketing or send a sign-in email.',
       'Our hosting, database, payment and email providers process information necessary to deliver these services. Customer valuation photographs are stored privately; catalogue photographs are public. Stripe handles payment information.',
       'Contact inquiries@ahwatches.com about access, correction or deletion of your information. Some records may need to be retained for legal or accounting obligations. Never include payment card details or identity documents in a general enquiry.',
     ],
@@ -177,6 +178,7 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
   cookie: {
     title: 'Cookies and storage',
     paragraphs: [
+      'Opening a condition report sets an essential cookie for that watch for one hour. The cookie contains a random access code. Your email address stays out of the cookie and the link.',
       'Signing in uses essential browser storage. When you tap a heart, this browser stores the watch ID on your device so you can find it again. Tap the heart again to remove it. Our payment provider may use storage needed for payment and fraud prevention. This version does not load advertising pixels or third-party analytics scripts.',
       'If optional analytics or advertising is added later, the relevant consent choices and this notice must be updated before that tracking is enabled.',
     ],

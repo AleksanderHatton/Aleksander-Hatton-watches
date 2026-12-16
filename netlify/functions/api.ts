@@ -1,4 +1,5 @@
-import { allWatches } from './_catalogue';
+import { conditionRoute, fullWatch, removeClip, saveStock } from './_condition';
+import { allWatches, REPORT_FIELDS } from './_catalogue';
 import { CONTACT_EMAIL } from '../../src/lib/contact';
 import { ebayRoutes } from './ebay/routes';
 import { linkInput, missingSetup, saveLink } from './ebay/sync';
@@ -9,7 +10,6 @@ import {
   errorResponse,
   escapeHtml,
   fromValuation,
-  fromWatch,
   getRequester,
   getServiceSupabase,
   isHoneypotTripped,
@@ -94,6 +94,16 @@ export const handler = async (event: any) => {
     const method = event.httpMethod;
     const route = getRoute(event);
     const [resource, id, sub] = route;
+    if (resource === 'condition' && route.length === 2)
+      return await conditionRoute(event, supabase, id, requester.isAdmin);
+    if (resource === 'admin' && id === 'report-requests' && method === 'GET') {
+      if (!requester.isAdmin) return json(403, { error: 'Admin access required.' });
+      const requests = await supabase.from('condition_report_requests')
+        .select('id,watch_id,email,created_at,watches(brand,model,reference)')
+        .order('created_at', {ascending:false}).limit(200);
+      if (requests.error) throw requests.error;
+      return json(200, requests.data || []);
+    }
     if (resource === 'ebay') return await ebayRoutes(event, route.slice(1), supabase, requester);
 
     if (resource === 'uploads' && id === 'sign' && method === 'POST') {
@@ -129,8 +139,8 @@ export const handler = async (event: any) => {
 
     if (resource === 'stock') {
       if (method === 'GET') {
-        const data = await allWatches(supabase);
-        return json(200, data.map(toWatch));
+        const data = await allWatches(supabase, REPORT_FIELDS);
+        return json(200, data.map(row => requester.isAdmin ? fullWatch(row, true) : toWatch(row)));
       }
 
       if (!requester.isAdmin) return json(403, { error: 'Admin access required.' });
@@ -138,7 +148,7 @@ export const handler = async (event: any) => {
       if (method === 'POST') {
         const body = requireBody(event);
         if (body.ebay) linkInput(body.ebay);
-        const { data, error } = await supabase.from('watches').insert(fromWatch(body)).select('*').single();
+        const { data, error } = await saveStock(supabase, body, null);
         if (error) throw error;
         await createNotification(supabase, 'New stock added', `${data.brand} ${data.model} added to catalog`, 'stock');
         let ebay = body.ebay, ebayWarning = '';
@@ -156,7 +166,7 @@ export const handler = async (event: any) => {
       if (method === 'PUT' && id) {
         const body = requireBody(event);
         if (body.ebay) linkInput(body.ebay);
-        const { data, error } = await supabase.from('watches').update(fromWatch(body)).eq('id', id).select('*').single();
+        const { data, error } = await saveStock(supabase, body, id);
         if (error) {
           if (/synchronisation is in progress/i.test(error.message)) throw new HttpError(409, 'This watch is being synchronised with eBay. Try saving again shortly.');
           throw error;
@@ -170,15 +180,16 @@ export const handler = async (event: any) => {
         const linked = await supabase.from('ebay_listings').select('watch_id').eq('watch_id', id).maybeSingle();
         if (linked.error && !missingSetup(linked.error)) throw linked.error;
         if (linked.data) return json(409, { error: 'This watch has an eBay record. Keep it for stock tracking and use Reserved or Sold instead of deleting it.' });
-        const {data: watch,error: lookupError} = await supabase.from('watches').select('status,reserved_order_id').eq('id',id).maybeSingle();
+        const {data: watch,error: lookupError} = await supabase.from('watches').select('status,reserved_order_id,watch_condition_reports(video_path)').eq('id',id).maybeSingle();
         if(lookupError) throw lookupError;
         if(!watch) return json(404,{error:'Watch not found.'});
         if(watch.status==='Sold' || watch.reserved_order_id) return json(409,{error:'Sold records and active checkout reservations must be retained. Mark a completed sale as Sold instead of deleting it.'});
         const {count, error: countError} = await supabase.from('orders').select('id',{count:'exact',head:true}).eq('watch_id',id);
         if(countError) throw countError;
         if(count) return json(409,{error:'This watch has order history and cannot be deleted.'});
-        const { error } = await supabase.from('watches').delete().eq('id', id).neq('status','Sold').is('reserved_order_id',null);
+        const { error } = await supabase.from('watches').delete().eq('id', id).neq('status','Sold').is('reserved_order_id',null).select('id').single();
         if (error) throw error;
+        await removeClip(supabase, (watch.watch_condition_reports as any)?.video_path);
         return json(200, { ok: true });
       }
     }

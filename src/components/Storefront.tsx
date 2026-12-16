@@ -158,8 +158,9 @@ type Props = {
   form?: React.ReactNode;
   account?: React.ReactNode;
   contactForm?: React.ReactNode;
+  reportPage?: React.ReactNode;
 };
-function Content({ data, onBuy, form, account, contactForm }: Props) {
+function Content({ data, onBuy, form, account, contactForm, reportPage }: Props) {
   const r = data.route;
   if (data.status === 503)
     return (
@@ -175,6 +176,7 @@ function Content({ data, onBuy, form, account, contactForm }: Props) {
       </div>
     );
   if (r.kind === 'home') return <Home data={data} />;
+  if (r.kind === 'condition') return reportPage || <p role="status">Opening the report…</p>;
   if (r.kind === 'catalogue') return <Catalogue data={data} />;
   if (r.kind === 'product' && data.watch) return <Product key={data.watch.id} data={data} onBuy={onBuy} />;
   if (r.kind === 'guides' || r.kind === 'guide') return <Guides article={r.key} />;
