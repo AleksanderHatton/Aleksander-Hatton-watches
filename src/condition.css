@@ -493,3 +493,26 @@
     display: none;
   }
 }
+.report-editor .clip-review {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.report-editor progress {
+  width: 100%;
+  accent-color: var(--amber);
+}
+.report-editor .clip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.report-editor .clip-actions > button:first-child {
+  border-radius: 6px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  font-weight: 550;
+}

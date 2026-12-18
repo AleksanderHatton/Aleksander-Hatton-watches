@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileText, Film, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { supabase } from '../lib/supabase';
@@ -7,23 +7,17 @@ import {
   fittings,
   statuses,
   timings,
-  clipLimit,
+  needsCompression,
   videoTypes,
   videoBucket,
   reportUrl,
   type ConditionDetails,
 } from '../shared/condition';
 
-export function selectClip(file: File) {
-  if (!Object.hasOwn(videoTypes, file.type)) throw new Error('Choose an MP4, WebM or MOV video.');
-  if (!file.size || file.size > clipLimit) throw new Error('Choose a video up to 50 MB.');
-  return file;
-}
-
 // Send directly to the private Storage bucket in resumable chunks. Never proxy
 // a large video through a Netlify Function or add it to the photo gallery.
 export async function uploadClip(file: File, progress: (n: number) => void) {
-  selectClip(file);
+  if (needsCompression(file)) throw new Error('Use the smaller copy before uploading.');
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error('Sign in again to upload a video.');
   const { Upload } = await import('tus-js-client');
@@ -59,29 +53,201 @@ type Props = {
   choose: (file: File | null) => void;
   progress: number | null;
   disabled: boolean;
+  setPending: (pending: boolean) => void;
 };
 
-export function ReportEditor({ value, change, videoPath, file, choose, progress, disabled }: Props) {
-  const [preview, setPreview] = useState('');
+function VideoField({
+  videoPath,
+  file,
+  choose,
+  progress,
+  setPending,
+}: Pick<Props, 'videoPath' | 'file' | 'choose' | 'progress' | 'setPending'>) {
+  const [preview, setPreview] = useState<{ source: File | string; url: string } | null>(null);
+  const [resolution, setResolution] = useState('');
   const [error, setError] = useState('');
+  const task = useRef<AbortController | null>(null);
+  const [preparing, setPreparing] = useState<{ percent: number; retry: boolean } | null>(null);
+  const [copy, setCopy] = useState<File | null>(null);
+  const [originalSize, setOriginalSize] = useState(0);
+  const current = copy || file;
+  const busy = !!(preparing || copy);
+  useEffect(
+    () => () => {
+      task.current?.abort();
+      setPending(false);
+    },
+    [setPending],
+  );
+
+  const reset = () => {
+    task.current?.abort();
+    task.current = null;
+    setCopy(null);
+    setPreparing(null);
+    setPending(false);
+    setError('');
+  };
+
+  const select = async (source: File) => {
+    reset();
+    const job = new AbortController();
+    task.current = job;
+    try {
+      if (!needsCompression(source)) {
+        choose(source);
+        return;
+      }
+      setPending(true);
+      setOriginalSize(source.size);
+      setPreparing({ percent: 0, retry: false });
+      const { compressClip } = await import('../lib/compressClip');
+      const result = await compressClip(source, job.signal, (percent, retry) => {
+        if (!job.signal.aborted)
+          setPreparing((previous) =>
+            previous?.percent === percent && previous.retry === retry ? previous : { percent, retry },
+          );
+      });
+      if (!job.signal.aborted) {
+        setCopy(result);
+        setPreparing(null);
+      }
+    } catch (err) {
+      if (job.signal.aborted) return;
+      reset();
+      const message =
+        err instanceof Error && /^(Choose a|This clip|This browser)/.test(err.message)
+          ? err.message
+          : 'Couldn’t read this clip. Try an H.264 MP4 or choose a video under 50 MB.';
+      setError(message);
+    }
+  };
   useEffect(() => {
     let active = true;
-    setPreview('');
-    const local = file ? URL.createObjectURL(file) : '';
-    if (local) setPreview(local);
+    setPreview(null);
+    setResolution('');
+    const local = current ? URL.createObjectURL(current) : '';
+    if (current) setPreview({ source: current, url: local });
     else if (videoPath) {
       supabase.storage
         .from(videoBucket)
         .createSignedUrl(videoPath, 1800)
         .then(({ data }) => {
-          if (active) setPreview(data?.signedUrl || '');
+          if (active && data?.signedUrl) setPreview({ source: videoPath, url: data.signedUrl });
         });
     }
     return () => {
       active = false;
       if (local) URL.revokeObjectURL(local);
     };
-  }, [file, videoPath]);
+  }, [current, videoPath]);
+  const size = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  return (
+    <>
+      <h4>
+        <Film /> Private condition video
+      </h4>
+      <p>
+        Choose an MP4, MOV or WebM up to 350 MB. Videos over 50 MB are compressed on this device. Your
+        original stays unchanged. H.264 MP4 works best across devices.
+      </p>
+      {preparing && (
+        <div className="clip-review">
+          <p role="status">
+            {preparing.retry ? 'Reducing the file size further' : 'Preparing preview'} · {preparing.percent}%
+          </p>
+          <progress value={preparing.percent} max={100} aria-label="Preparing video" />
+          <button className="text-link" type="button" onClick={reset}>
+            Cancel compression
+          </button>
+        </div>
+      )}
+      {copy && (
+        <p role="status">
+          <strong>
+            {size(originalSize)} → {size(copy.size)}
+            {resolution && ' · ' + resolution}
+          </strong>
+          <br />
+          Check fine marks and reflections in full screen before using this copy.
+        </p>
+      )}
+      {!preparing && preview && preview.source === (current || videoPath) && (
+        <video
+          key={preview.url}
+          controls
+          playsInline
+          preload="metadata"
+          src={preview.url}
+          onLoadedMetadata={(e) => {
+            const player = e.currentTarget;
+            setResolution(player.videoWidth + ' × ' + player.videoHeight);
+          }}
+          onError={() => {
+            if (copy) {
+              reset();
+              setError('This browser couldn’t play the copy. Try an H.264 MP4 under 50 MB.');
+            }
+          }}
+        />
+      )}
+      {copy && (
+        <div className="clip-actions">
+          <button
+            type="button"
+            onClick={() => {
+              choose(copy);
+              reset();
+            }}
+          >
+            Use this copy
+          </button>
+          <button type="button" className="text-link" onClick={reset}>
+            Discard copy
+          </button>
+        </div>
+      )}
+      {!busy && (videoPath || file) && (
+        <button
+          className="text-link"
+          type="button"
+          onClick={() => {
+            choose(null);
+            setError('');
+          }}
+        >
+          <X /> Remove video on save
+        </button>
+      )}
+      {!busy && (
+        <label>
+          {file
+            ? file.name + ' · ' + size(file.size) + ' ready to upload on save'
+            : videoPath
+              ? 'Replace video'
+              : 'Choose video'}
+          <input
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime,.mov,.mp4,.webm"
+            onChange={(e) => {
+              const selected = e.target.files?.[0];
+              e.target.value = '';
+              if (selected) void select(selected);
+            }}
+          />
+        </label>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {progress !== null && (
+        <p role="status">
+          Uploading video · {progress}% <progress value={progress} max={100} />
+        </p>
+      )}
+    </>
+  );
+}
+
+export function ReportEditor({ value, change, disabled, ...video }: Props) {
   const field = (key: keyof ConditionDetails) => ({
     name: key,
     value: value[key] || '',
@@ -186,50 +352,7 @@ export function ReportEditor({ value, change, videoPath, file, choose, progress,
           <input type="number" {...field('positions')} min="1" step="1" max="6" />
         </label>
       </div>
-      <h4>
-        <Film /> Private condition video
-      </h4>
-      <p>
-        Up to 50 MB. H.264 MP4 is best for playback across devices. WebM and MOV are also accepted. Saving
-        uploads the clip separately from your 12 photos.
-      </p>
-      {preview && <video key={preview} controls playsInline preload="metadata" src={preview} />}
-      {(videoPath || file) && (
-        <button
-          className="text-link"
-          type="button"
-          onClick={() => {
-            choose(null);
-            setError('');
-          }}
-        >
-          <X /> Remove video on save
-        </button>
-      )}
-      <label>
-        {file ? file.name : videoPath ? 'Replace video' : 'Choose video'}
-        <input
-          type="file"
-          accept="video/mp4,video/webm,video/quicktime,.mov,.mp4,.webm"
-          onChange={(e) => {
-            const selected = e.target.files?.[0];
-            e.target.value = '';
-            if (!selected) return;
-            try {
-              choose(selectClip(selected));
-              setError('');
-            } catch (err) {
-              setError((err as Error).message);
-            }
-          }}
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      {progress !== null && (
-        <p role="status">
-          Uploading video · {progress}% <progress value={progress} max={100} />
-        </p>
-      )}
+      <VideoField {...video} />
     </fieldset>
   );
 }

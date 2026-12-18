@@ -53,6 +53,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [report, setReport] = useState<ConditionDetails>({});
   const [videoPath, setVideoPath] = useState('');
   const [clip, setClip] = useState<File | null>(null);
+  const [pendingClip, setPendingClip] = useState(false);
   const [clipProgress, setClipProgress] = useState<number | null>(null);
   const [stockForm, setStockForm] = useState({
     brand: '',
@@ -292,6 +293,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     const priceNum = Number(stockForm.price);
     if (isNaN(priceNum) || priceNum <= 0) {
       setErrorStock('Please enter a valid positive numerical pricing.');
+      return;
+    }
+
+    if (pendingClip) {
+      setErrorStock('Review or cancel the video copy before saving.');
       return;
     }
 
@@ -853,7 +859,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                 <ReportEditor key={editingId} value={report} change={setReport} disabled={savingStock}
                   videoPath={videoPath} file={clip} choose={file=>{setClip(file); if (!file) setVideoPath('');}}
-                  progress={clipProgress}/>
+                  progress={clipProgress} setPending={setPendingClip}/>
                 <EbayWatchFields data={ebayData} form={ebayForm} setForm={setEbayForm} suggested={Math.round(Number(stockForm.price || 0) * (1 + Number(ebayData.settings?.markup_percent || 0) / 100) * 100) / 100} />
 
                 {errorStock && <p role="alert" className="text-red-800">{errorStock}</p>}
@@ -869,11 +875,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   )}
                   <button
                     type="submit"
-                    disabled={savingStock || uploadingImages}
+                    disabled={savingStock || uploadingImages || pendingClip}
                     className="flex-1 bg-[#C5A880] hover:bg-[#D5B890] disabled:cursor-not-allowed disabled:opacity-60 text-black font-semibold uppercase tracking-wider text-[10px] py-2.5 rounded shadow flex items-center justify-center gap-2"
                   >
                     {(savingStock || uploadingImages) && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                    {clipProgress !== null ? 'UPLOADING VIDEO ' + clipProgress + '%' : uploadingImages
+                    {pendingClip ? 'REVIEW VIDEO BEFORE SAVING' : clipProgress !== null ? 'UPLOADING VIDEO ' + clipProgress + '%' : uploadingImages
                       ? 'UPLOADING PHOTOS...'
                       : savingStock
                         ? (isEditing ? 'COMMITTING EDITS...' : 'PUBLISHING...')
@@ -935,7 +941,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                       <button
-                        disabled={savingStock || uploadingImages} onClick={() => startEdit(watch)}
+                        disabled={savingStock || uploadingImages || pendingClip} onClick={() => startEdit(watch)}
                         className="p-1.5 bg-zinc-50 hover:bg-[#FAF6F0] border border-zinc-200 rounded-sm hover:border-[#C5A880] text-zinc-700 hover:text-[#C5A880] transition-colors"
                         title="Edit watch features"
                       >

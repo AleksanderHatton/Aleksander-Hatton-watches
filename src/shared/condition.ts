@@ -2,8 +2,15 @@ import type { Watch } from '../types';
 import { watchUrl } from './catalogue';
 
 export const videoBucket = 'condition-videos';
-export const clipLimit = 50 * 1024 * 1024;
+// The editor can read a larger original locally. Only the approved copy goes to Storage.
+export const sourceClipLimit = 350 * 1024 * 1024;
+export const storedClipLimit = 50 * 1024 * 1024;
 export const videoTypes = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' } as const;
+export function needsCompression(file: Pick<File, 'size' | 'type'>) {
+  if (!Object.hasOwn(videoTypes, file.type)) throw new Error('Choose an MP4, WebM or MOV video.');
+  if (!file.size || file.size > sourceClipLimit) throw new Error('Choose a video up to 350 MB.');
+  return file.size > storedClipLimit;
+}
 export const statuses = ['Inspected', 'Approved', 'Further checks required'] as const;
 export const dimensions = [
   ['maxWrist', 'Max wrist size', 'mm'],
