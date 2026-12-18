@@ -21,14 +21,16 @@ export default function About() {
         />
         <div className="founder-story">
           <p>
-            I started buying and selling watches while studying at the University of Sheffield. I founded
-            Aleksander Hatton Watches to help people buy their first watch without paying full retail or
-            taking a chance on an online auction.
+            My passion for horology began at the University of Sheffield, where I started sourcing and 
+            trading watches alongside my studies. I founded Aleksander Hatton Watches to offer a better 
+            way into watch collecting—bridging the gap between full retail markups and the uncertainty 
+            of online auctions.
           </p>
           <p>
-            I select, inspect and price each watch myself. If you’re deciding between two models, I’ll talk
-            you through the differences in condition, how each one will sit on your wrist and what to budget
-            for servicing.
+            Every timepiece we offer is hand-selected, thoroughly inspected, and priced by me. Buying a 
+            watch should feel personal, not transactional. Whether you are choosing your very first piece 
+            or weighing up two references, I am here to advise on condition, fit, and long-term maintenance 
+            so you can buy with complete peace of mind.
           </p>
           <div className="actions">
             <a className="primary" href="/contact">
