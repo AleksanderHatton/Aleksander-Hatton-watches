@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { BlobSource, EncodedPacketSink, Input, MP4 } from 'mediabunny';
 import { needsCompression } from '../src/shared/condition';
-import { compressClip, outputSize } from '../src/lib/compressClip';
+import { outputSize, prepareClip } from '../src/lib/prepareClip';
 
-test('the private bucket receives small clips unchanged and larger sources need compression', async () => {
+test('condition videos accept sources up to 350 MB and require compression over 50 MB', () => {
   const mb = 1024 * 1024;
   for (const type of ['video/mp4', 'video/quicktime', 'video/webm']) {
     assert.equal(needsCompression({ type, size: 50 * mb }), false);
@@ -13,9 +15,33 @@ test('the private bucket receives small clips unchanged and larger sources need 
     assert.throws(() => needsCompression({ type, size: 0 }), /350 MB/);
   }
   assert.throws(() => needsCompression({ type: 'image/png', size: 200 }), /MP4/);
-  const clip = new File(['short'], 'small.mp4', { type: 'video/mp4' });
-  assert.equal(await compressClip(clip, new AbortController().signal, assert.fail), clip);
-  await assert.rejects(compressClip(clip, AbortSignal.abort(), assert.fail), { name: 'AbortError' });
+});
+
+test('a small condition clip loses all audio tracks and retains the original video packets', async () => {
+  const clipData = await readFile(new URL('./fixtures/condition-with-audio.mp4', import.meta.url));
+  const clip = new File([new Uint8Array(clipData)], 'example.mp4', { type: 'video/mp4' });
+  const signal = new AbortController().signal;
+  const prepared = await prepareClip(clip, signal, () => {});
+  assert.equal(prepared.compressed, false);
+  const original = new Input({ source: new BlobSource(clip), formats: [MP4] });
+  const silent = new Input({ source: new BlobSource(prepared.file), formats: [MP4] });
+  try {
+    assert.equal((await original.getAudioTracks()).length, 2);
+    assert.equal((await silent.getAudioTracks()).length, 0);
+    async function videoPackets(input: Input) {
+      const video = await input.getPrimaryVideoTrack();
+      assert.ok(video);
+      const packets = [];
+      for await (const packet of new EncodedPacketSink(video).packets()) packets.push(packet.data);
+      return packets;
+    }
+    assert.deepEqual(await videoPackets(silent), await videoPackets(original));
+    assert.equal((await prepareClip(prepared.file, signal, assert.fail)).file, prepared.file);
+    await assert.rejects(prepareClip(clip, AbortSignal.abort(), assert.fail), { name: 'AbortError' });
+  } finally {
+    original.dispose();
+    silent.dispose();
+  }
 });
 
 test('a one-minute 4K clip fits a full-HD frame in either orientation without cropping or upscaling', () => {

@@ -94,23 +94,23 @@ function VideoField({
     const job = new AbortController();
     task.current = job;
     try {
-      if (!needsCompression(source)) {
-        choose(source);
-        return;
-      }
       setPending(true);
       setOriginalSize(source.size);
       setPreparing({ percent: 0, retry: false });
-      const { compressClip } = await import('../lib/compressClip');
-      const result = await compressClip(source, job.signal, (percent, retry) => {
+      const { prepareClip } = await import('../lib/prepareClip');
+      const result = await prepareClip(source, job.signal, (percent, retry) => {
         if (!job.signal.aborted)
           setPreparing((previous) =>
             previous?.percent === percent && previous.retry === retry ? previous : { percent, retry },
           );
       });
-      if (!job.signal.aborted) {
-        setCopy(result);
+      if (job.signal.aborted) return;
+      if (result.compressed) {
+        setCopy(result.file);
         setPreparing(null);
+      } else {
+        choose(result.file);
+        reset();
       }
     } catch (err) {
       if (job.signal.aborted) return;
@@ -118,7 +118,7 @@ function VideoField({
       const message =
         err instanceof Error && /^(Choose a|This clip|This browser)/.test(err.message)
           ? err.message
-          : 'Couldn’t read this clip. Try an H.264 MP4 or choose a video under 50 MB.';
+          : 'Couldn’t read this clip. Try a silent H.264 MP4 under 50 MB.';
       setError(message);
     }
   };
@@ -148,17 +148,18 @@ function VideoField({
         <Film /> Private condition video
       </h4>
       <p>
-        Choose an MP4, MOV or WebM up to 350 MB. Videos over 50 MB are compressed on this device. Your
-        original stays unchanged. H.264 MP4 works best across devices.
+        Choose an MP4, MOV or WebM up to 350 MB. Audio is removed before upload. Clips over 50 MB are
+        compressed for you to preview.
       </p>
       {preparing && (
         <div className="clip-review">
           <p role="status">
-            {preparing.retry ? 'Reducing the file size further' : 'Preparing preview'} · {preparing.percent}%
+            {preparing.retry ? 'Reducing the file size further' : 'Preparing silent video'} ·{' '}
+            {preparing.percent}%
           </p>
           <progress value={preparing.percent} max={100} aria-label="Preparing video" />
           <button className="text-link" type="button" onClick={reset}>
-            Cancel compression
+            Cancel video preparation
           </button>
         </div>
       )}
