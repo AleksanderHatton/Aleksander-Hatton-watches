@@ -696,7 +696,7 @@ button:disabled {
   border-radius: 10px;
 }
 .card-image {
-  aspect-ratio: 1/1.1;
+  aspect-ratio: 1;
   color: var(--quiet);
   font-size: 14px;
 }
@@ -2027,7 +2027,7 @@ details p strong {
   }
   .card-image {
     border-radius: 8px;
-    aspect-ratio: 1/1.19;
+    aspect-ratio: 1;
   }
   .card-image .stock-badge {
     top: 9px;
