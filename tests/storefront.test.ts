@@ -24,7 +24,7 @@ test('About tells the founder story and links to the shop without relying on liv
   assert.match(html.split('<footer')[1], /href="\/about" aria-current="page"/);
   assert.match(main, /<h1>Leo Aleksander Hatton<\/h1>/);
   assert.match(main, /Founder &amp; CEO/);
-  assert.match(main, /I started buying and selling watches while studying at the University of Sheffield/);
+  assert.match(main, /My passion for horology began at the University of Sheffield, where I started sourcing and trading watches alongside my studies/);
   assert.match(main, /I founded Aleksander Hatton Watches/);
   assert.match(main, /<img class="founder-photo" src="\/media\/leo-hatton\.jpg" alt="Leo Aleksander Hatton/);
   assert.match(main, /Marketing &amp; Photography/);
