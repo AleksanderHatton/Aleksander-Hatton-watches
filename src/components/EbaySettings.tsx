@@ -5,10 +5,12 @@ export interface EbayListing {
   watch_id: string; item_id?: string; enabled: boolean; price: number; title: string;
   shipping_policy_id?: string | null;
   aspects: Record<string, string>; state: string; last_error: string; warnings: string[]; last_synced_at?: string;
+  media_report_hash?: string; media_report_error?: string;
+  media_video?: { status?: string; error?: string };
 }
 export interface EbayData {
   ready: boolean; configured: boolean; environment?: string; error?: string;
-  connection?: { seller_username: string; environment: string; refresh_expires_at?: string };
+  connection?: { seller_username: string; environment: string; refresh_expires_at?: string; media_authorized?: boolean };
   settings?: { enabled: boolean; auto_list_new: boolean; markup_percent: number; payment_policy_id: string; shipping_policy_id: string; return_policy_id: string; location: string; postcode: string; last_worker_at?: string; last_sales_check_at?: string; worker_error?: string };
   listings: EbayListing[];
 }
@@ -32,6 +34,8 @@ export default function EbaySettings({ data, refresh }: { data: EbayData; refres
         <button type="button" disabled={busy || !data.configured} className="border border-zinc-400 px-3 py-2 rounded disabled:opacity-50" onClick={() => action(async () => {
           const r = await apiFetch<{ url: string }>('/api/ebay/connect', { method: 'POST' }); window.location.assign(r.url);
         })}>{data.connection ? 'Reconnect eBay seller' : 'Connect eBay seller'}</button>
+        {data.connection && !data.connection.media_authorized && <p role="status" className="text-amber-800">Reconnect the same eBay seller once to allow automatic condition video uploads. Existing listing and stock connections are retained.</p>}
+        <p className="text-xs text-zinc-600">Saved condition reports are included in eBay descriptions. Compatible condition videos are uploaded separately and shown after eBay approves them.</p>
         {settings && <fieldset disabled={busy} className="space-y-3">
           <legend className="font-semibold mb-2">Listing defaults</legend>
           <label className="flex gap-2 items-start"><input type="checkbox" checked={settings.enabled} onChange={e => change('enabled', e.target.checked)} />Allow publication and content updates on eBay. Normal eBay fees apply.</label>
@@ -105,4 +109,5 @@ export function EbayWatchFields({ data, form, setForm, suggested }: { data: Ebay
     </>}
   </fieldset>;
 }
+
 

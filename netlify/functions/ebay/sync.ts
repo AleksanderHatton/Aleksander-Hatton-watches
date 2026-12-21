@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { watchReport, reportBlock, reportHash } from './report';
 import { HttpError } from '../_shared';
 import { accessToken, duplicateItemId, environment, EbayError, list, listingXml, readRemote, requireOutOfStock, revisionXml, trading, verificationXml, xml } from './client';
 
@@ -14,7 +15,7 @@ export async function requirePublishingSettings(token: string, settings: any) {
   if (!settings.location || !settings.postcode) throw new HttpError(400, 'Enter the actual dispatch town and postcode.');
   await requireOutOfStock(token);
 }
-async function acquire(db: any, watchId: string) {
+export async function acquire(db: any, watchId: string) {
   const owner = randomUUID();
   const result = await checked(db.rpc('claim_ebay_listing', { p_watch: watchId, p_lock: owner }));
   if (!result) throw new HttpError(409, 'This watch is being synchronised. Try again shortly.');
@@ -24,7 +25,7 @@ async function updateLink(db: any, watchId: string, owner: string, patch: any) {
   const rows = await checked(db.from('ebay_listings').update(patch).eq('watch_id', watchId).eq('lock_token', owner).select('watch_id'));
   if (!rows?.length) throw new HttpError(409, 'The stock synchronisation lease changed. Try again.');
 }
-async function release(db: any, watchId: string, owner: string) {
+export async function release(db: any, watchId: string, owner: string) {
   await updateLink(db, watchId, owner, { lock_token: null, lock_until: null });
 }
 export function linkInput(input: any) {
@@ -96,7 +97,8 @@ export async function verifyWatch(db: any, watchId: string) {
   const settings = await getSettings(db);
   const { token } = await accessToken(db);
   await requireOutOfStock(token);
-  const r = await trading(token, 'VerifyAddFixedPriceItem', verificationXml(listingXml(watch, link, settings)));
+  const report = await watchReport(db, watchId);
+  const r = await trading(token, 'VerifyAddFixedPriceItem', verificationXml(listingXml({ ...watch, condition_report: report?.details }, link, settings)));
   return { warnings: list(r.Errors).map(e => e.LongMessage || e.ShortMessage), fees: list(r.Fees?.Fee).filter(f => Number(f.Fee?.['#text'] ?? f.Fee) > 0).map(f => ({ name: f.Name, amount: f.Fee?.['#text'] ?? f.Fee })) };
 }
 
@@ -118,14 +120,16 @@ export async function syncWatch(db: any, watchId: string) {
     if (!itemId) {
       if (!link.enabled || !settings.enabled || watch.status !== 'Available') return;
       await requireOutOfStock(token);
-      const body = listingXml(watch, link, settings);
+      const report = await watchReport(db, watchId);
+      const body = listingXml({ ...watch, condition_report: report?.details }, link, settings);
       const verify = await trading(token, 'VerifyAddFixedPriceItem', verificationXml(body));
       const warnings = list(verify.Errors).map(e => e.LongMessage || e.ShortMessage);
       await updateLink(db, watchId, owner, { creation_attempted: true });
-      try { const r = await trading(token, 'AddFixedPriceItem', body); itemId = String(r.ItemID || ''); }
+      let added = false;
+      try { const r = await trading(token, 'AddFixedPriceItem', body); added = true; itemId = String(r.ItemID || ''); }
       catch (e) { itemId = duplicateItemId(e); if (!itemId) throw e; }
       if (!/^\d{8,20}$/.test(itemId)) throw new HttpError(502, 'eBay did not confirm the new item ID. The same SKU and UUID will be checked on retry.');
-      await updateLink(db, watchId, owner, { item_id: itemId, state: 'live', needs_revision: false, warnings, last_error: '' });
+      await updateLink(db, watchId, owner, { item_id: itemId, state: 'live', needs_revision: false, warnings, last_error: '', media_report_hash: added ? reportHash(reportBlock(report?.details)) : '', media_report_error: '' });
     }
     const { item, remote } = await remoteItem(token, { ...link, item_id: itemId }, seller);
     if (remote.sold) { await sale(db, watchId, itemId); return; }
@@ -150,9 +154,10 @@ export async function syncWatch(db: any, watchId: string) {
       return;
     }
     if (link.needs_revision && settings.enabled) {
-      const revised = revisionXml(currentWatch, link, settings, item);
+      const report = await watchReport(db, watchId);
+      const revised = revisionXml({ ...currentWatch, condition_report: report?.details }, link, settings, item);
       const r = await trading(token, 'ReviseFixedPriceItem', revised);
-      await updateLink(db, watchId, owner, { needs_revision: false, warnings: list(r.Errors).map(e => e.LongMessage || e.ShortMessage) });
+      await updateLink(db, watchId, owner, { needs_revision: false, media_report_hash: reportHash(reportBlock(report?.details)), media_report_error: '', warnings: list(r.Errors).map(e => e.LongMessage || e.ShortMessage) });
     }
     if (remote.available === 0 && link.paused_by_us) await quantity(token, item, 1);
     await updateLink(db, watchId, owner, { state: 'live', paused_by_us: false, last_error: '' });
@@ -267,4 +272,5 @@ export async function runSync(db: any) {
   }));
   return results;
 }
+
 

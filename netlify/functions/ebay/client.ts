@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { XMLBuilder, XMLParser, XMLValidator } from 'fast-xml-parser';
 import { HttpError, escapeHtml } from '../_shared';
+import { reportBlock } from './report';
 import { MAX_STOCK_IMAGES } from '../../../src/shared/watch-options';
 
 // Helpers live in a subdirectory without an entrypoint so Netlify does not
@@ -37,6 +38,9 @@ export function decrypt(value: string): any {
   return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString());
 }
 
+export const baseScope = 'https://api.ebay.com/oauth/api_scope';
+export const mediaScope = baseScope + '/sell.inventory';
+export const sellerScopes = baseScope + ' ' + mediaScope;
 export async function exchangeToken(params: Record<string, string>) {
   const c = config();
   const r = await fetch(`${c.api}/identity/v1/oauth2/token`, {
@@ -54,14 +58,15 @@ export async function accessToken(db: any) {
   if (error) throw error;
   if (!data || data.environment !== environment()) throw new HttpError(503, 'Connect the correct eBay seller account in the dealer console.');
   const tokens = decrypt(data.tokens);
-  if (Date.parse(data.access_expires_at) > Date.now() + 90000) return { token: tokens.access_token as string, seller: data.seller_username as string };
-  const next = await exchangeToken({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, scope: 'https://api.ebay.com/oauth/api_scope' });
+  const mediaAuthorized = tokens.ahw_media_scope === true;
+  if (Date.parse(data.access_expires_at) > Date.now() + 90000) return { token: tokens.access_token as string, seller: data.seller_username as string, mediaAuthorized };
+  const next = await exchangeToken({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, scope: mediaAuthorized ? sellerScopes : baseScope });
   const { error: saveError } = await db.from('ebay_connection').update({
     tokens: encrypt({ ...tokens, ...next, refresh_token: next.refresh_token || tokens.refresh_token }),
     access_expires_at: new Date(Date.now() + next.expires_in * 1000).toISOString(),
-  }).eq('id', 1);
+  }).eq('id', 1).eq('connected_at', data.connected_at);
   if (saveError) throw saveError;
-  return { token: next.access_token as string, seller: data.seller_username as string };
+  return { token: next.access_token as string, seller: data.seller_username as string, mediaAuthorized };
 }
 
 export class EbayError extends HttpError {
@@ -139,7 +144,7 @@ export function listingXml(watch: any, link: any, settings: any, existingItem?: 
   if (watch.papers !== 'Unsure') aspects['With Papers'] = watch.papers;
   // These are all pre-owned grades. Do not map Excellent to New or Like New.
   const specifics = Object.entries(aspects).map(([name, value]) => `<NameValueList><Name>${xml(name)}</Name>${list(value).map(v => `<Value>${xml(v)}</Value>`).join('')}</NameValueList>`).join('');
-  const description = `<div><h2>${xml(`${watch.brand} ${watch.model}`)}</h2><p>${xml(watch.description).replace(/\r?\n/g, '<br>')}</p><p>Condition: ${xml(watch.condition)}. Please examine the actual photographs and the description for wear and any faults.</p>${watch.service_notes ? `<p>Service / inspection notes: ${xml(watch.service_notes)}</p>` : ''}${watch.warranty_notes ? `<p>Warranty: ${xml(watch.warranty_notes)}</p>` : ''}</div>`;
+  const description = `<div><h2>${xml(`${watch.brand} ${watch.model}`)}</h2><p>${xml(watch.description).replace(/\r?\n/g, '<br>')}</p><p>Condition: ${xml(watch.condition)}. Please examine the actual photographs and the description for wear and any faults.</p>${watch.service_notes ? `<p>Service / inspection notes: ${xml(watch.service_notes)}</p>` : ''}${watch.warranty_notes ? `<p>Warranty: ${xml(watch.warranty_notes)}</p>` : ''}</div>${reportBlock(watch.condition_report)}`;
   return `<Item><Title>${xml(title)}</Title><Description>${xml(description)}</Description><PrimaryCategory><CategoryID>31387</CategoryID></PrimaryCategory><StartPrice currencyID="GBP">${price.toFixed(2)}</StartPrice><CategoryMappingAllowed>true</CategoryMappingAllowed><Country>GB</Country><Currency>GBP</Currency><ConditionID>3000</ConditionID><ConditionDescription>${xml(String(watch.condition) + '. See the description and photographs for the actual wear and any faults.')}</ConditionDescription><ListingDuration>GTC</ListingDuration><ListingType>FixedPriceItem</ListingType><Location>${xml(settings.location)}</Location><PostalCode>${xml(settings.postcode)}</PostalCode><Quantity>1</Quantity><SKU>${xml(link.sku)}</SKU><InventoryTrackingMethod>SKU</InventoryTrackingMethod><UUID>${xml(link.create_uuid)}</UUID><PictureDetails>${photos.map(u => `<PictureURL>${xml(u)}</PictureURL>`).join('')}</PictureDetails><ItemSpecifics>${specifics}</ItemSpecifics>${profiles}<Site>UK</Site></Item>`;
 }
 
@@ -167,3 +172,4 @@ export function revisionXml(watch: any, link: any, settings: any, item: any) {
     .replace('<Item>', `<Item><ItemID>${xml(item.ItemID)}</ItemID>`)
     .replace(/<UUID>.*?<\/UUID>|<SKU>.*?<\/SKU>|<InventoryTrackingMethod>.*?<\/InventoryTrackingMethod>|<Quantity>1<\/Quantity>/g, '');
 }
+

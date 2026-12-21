@@ -929,6 +929,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         {ebayData.listings.filter(l => l.watch_id === watch.id).map(link => <div key={link.watch_id} className="text-xs mt-2 space-y-1 max-w-md">
                           <p>eBay: <b>{link.state}</b> · £{Number(link.price).toFixed(2)} {link.item_id && <a className="underline" href={ebayItemUrl(link.item_id, ebayData.environment)} target="_blank" rel="noopener noreferrer">View listing</a>}</p>
                           <p className="text-zinc-500">Last checked: {link.last_synced_at ? new Date(link.last_synced_at).toLocaleString('en-GB') : 'Waiting for worker'}</p>
+                          {link.media_report_hash && <p>Condition report: synced to eBay description</p>}
+                          {link.media_report_error && <p role="status" className="text-amber-900">{link.media_report_error}</p>}
+                          {watch.videoPath && link.enabled && <p>Condition video: {({ live: 'live on eBay', processing: 'awaiting eBay approval', queued: 'queued', reconnect: 'reconnect eBay', incompatible: 'replace incompatible clip', rejected: 'rejected by eBay', review: 'needs review', retry: 'retry scheduled' } as Record<string, string>)[link.media_video?.status || ''] || 'waiting to sync'}</p>}
+                          {link.media_video?.error && <p role="status" className="text-amber-900">{link.media_video.error}</p>}
                           {link.last_error && <p role="status" className="text-red-800 whitespace-pre-wrap">{link.last_error}</p>}
                           {link.warnings?.map((warning, i) => <p key={i} className="text-amber-900">{warning}</p>)}
                           <div className="flex flex-wrap gap-2 pt-1">
@@ -1297,3 +1301,4 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     </div>
   );
 }
+

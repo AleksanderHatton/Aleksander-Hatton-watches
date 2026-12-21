@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { checkRateLimit, HttpError, json, requireBody } from '../_shared';
-import { accessToken, config, encrypt, environment, equal, exchangeToken, hash, readRemote, trading, xml } from './client';
+import { accessToken, config, decrypt, encrypt, environment, equal, exchangeToken, hash, readRemote, sellerScopes, trading, xml } from './client';
 import { checked, linkInput, missingSetup, requirePublishingSettings, saveLink, syncWatch, verifyWatch } from './sync';
 
 function redirect() {
@@ -24,7 +24,7 @@ export async function ebayRoutes(event: any, route: string[], db: any, requester
     const existing = await checked(db.from('ebay_connection').select('seller_username,environment').eq('id', 1).maybeSingle());
     const linked = await checked(db.from('ebay_listings').select('watch_id').not('item_id', 'is', null).limit(1));
     if (linked.length && existing && (existing.seller_username.toLowerCase() !== seller.toLowerCase() || existing.environment !== environment())) throw new HttpError(409, 'There are already linked listings. Reconnect the same seller and environment to preserve stock synchronisation.');
-    await checked(db.from('ebay_connection').upsert({ id: 1, seller_username: seller, environment: environment(), tokens: encrypt(tokens), access_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(), refresh_expires_at: tokens.refresh_token_expires_in ? new Date(Date.now() + tokens.refresh_token_expires_in * 1000).toISOString() : null, connected_at: new Date().toISOString() }));
+    await checked(db.from('ebay_connection').upsert({ id: 1, seller_username: seller, environment: environment(), tokens: encrypt({ ...tokens, ahw_media_scope: String(q.state).startsWith('media-') }), access_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(), refresh_expires_at: tokens.refresh_token_expires_in ? new Date(Date.now() + tokens.refresh_token_expires_in * 1000).toISOString() : null, connected_at: new Date().toISOString() }));
     return redirect();
   }
   if (!requester.isAdmin) return json(403, { error: 'Admin access required.' });
@@ -32,18 +32,25 @@ export async function ebayRoutes(event: any, route: string[], db: any, requester
     const probe = await db.from('ebay_settings').select('*').eq('id', 1).single();
     if (missingSetup(probe.error)) return json(200, { ready: false, configured: false, listings: [], error: 'Run supabase/ebay-integration.sql to enable the eBay controls.' });
     if (probe.error) throw probe.error;
-    const connection = await checked(db.from('ebay_connection').select('seller_username,environment,connected_at,refresh_expires_at').eq('id', 1).maybeSingle());
-    const listings = await checked(db.from('ebay_listings').select('watch_id,item_id,enabled,price,title,shipping_policy_id,aspects,state,last_error,warnings,last_synced_at').order('created_at', { ascending: false }).limit(1000));
+    const connection = await checked(db.from('ebay_connection').select('seller_username,environment,connected_at,refresh_expires_at,tokens').eq('id', 1).maybeSingle());
+    const listings = await checked(db.from('ebay_listings').select('watch_id,item_id,enabled,price,title,shipping_policy_id,aspects,state,last_error,warnings,last_synced_at,media_report_hash,media_report_error,media_video').order('created_at', { ascending: false }).limit(1000));
     let configured = true;
     try { config(); encrypt('configuration check'); } catch { configured = false; }
-    return json(200, { ready: true, configured, environment: environment(), settings: probe.data, connection, listings });
+    let publicConnection = null;
+    if (connection) {
+      const { tokens, ...summary } = connection;
+      let media_authorized = false;
+      try { media_authorized = decrypt(tokens).ahw_media_scope === true; } catch { /* reconnect if decryption fails */ }
+      publicConnection = { ...summary, media_authorized };
+    }
+    return json(200, { ready: true, configured, environment: environment(), settings: probe.data, connection: publicConnection, listings });
   }
   if (action === 'connect' && method === 'POST') {
     checkRateLimit(event, 'ebay-connect', 6);
-    const c = config(), state = randomBytes(32).toString('hex');
+    const c = config(), state = 'media-' + randomBytes(32).toString('hex');
     await checked(db.from('ebay_oauth_states').delete().lt('expires_at', new Date().toISOString()));
     await checked(db.from('ebay_oauth_states').insert({ state_hash: hash(state), user_id: requester.user.id, expires_at: new Date(Date.now() + 600000).toISOString() }));
-    const params = new URLSearchParams({ client_id: c.clientId, redirect_uri: c.ruName, response_type: 'code', scope: 'https://api.ebay.com/oauth/api_scope', state });
+    const params = new URLSearchParams({ client_id: c.clientId, redirect_uri: c.ruName, response_type: 'code', scope: sellerScopes, state });
     const response = json(200, { url: `${c.auth}/oauth2/authorize?${params}` });
     return { ...response, headers: { ...response.headers, 'Set-Cookie': `ahw_ebay_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600` } };
   }
@@ -81,4 +88,5 @@ export async function ebayRoutes(event: any, route: string[], db: any, requester
   }
   return json(404, { error: 'eBay route not found.' });
 }
+
 

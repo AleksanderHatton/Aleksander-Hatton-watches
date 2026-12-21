@@ -50,7 +50,7 @@ test('stock mutation uses the correct eBay inventory identifier', () => {
 // Minimal Supabase boundary fake: remote HTTP behaviour is exercised below;
 // actual PostgreSQL leases, grants and stock transactions are tested separately.
 function fakeDb(options: any = {}) {
-  const data: any = { watches: [{ ...watch, ...options.watch }], ebay_listings: [{ ...link, ...options.link }], ebay_settings: [settings], ebay_connection: [{ id: 1, environment: 'sandbox', seller_username: 'seller', tokens: encrypt({ access_token: 'synthetic-token', refresh_token: 'synthetic-refresh' }), access_expires_at: new Date(Date.now() + 3600000).toISOString() }] };
+  const data: any = { watch_condition_reports: options.reports || [], watches: [{ ...watch, ...options.watch }], ebay_listings: [{ ...link, ...options.link }], ebay_settings: [settings], ebay_connection: [{ id: 1, environment: 'sandbox', seller_username: 'seller', tokens: encrypt({ access_token: 'synthetic-token', refresh_token: 'synthetic-refresh' }), access_expires_at: new Date(Date.now() + 3600000).toISOString() }] };
   const db: any = {
     data,
     from(table: string) {
@@ -269,6 +269,7 @@ test('database upgrade, leases, stock collisions and private grants on PostgreSQ
     await db.exec((await readFile('supabase/schema.sql', 'utf8')).replace('create extension if not exists pgcrypto;', ''));
     await db.exec(await readFile('supabase/google-search-upgrade.sql', 'utf8'));
     const upgrade = await readFile('supabase/ebay-integration.sql', 'utf8'); await db.exec(upgrade); await db.exec(upgrade);
+    const mediaUpgrade = await readFile('supabase/ebay-condition-media.sql', 'utf8'); await db.exec(mediaUpgrade); await db.exec(mediaUpgrade);
     await db.query("insert into watches(id,brand,model,price) values($1,'TAG Heuer','Aquaracer',600)", [id]);
     await db.query("insert into ebay_listings(watch_id,sku,create_uuid,environment,price,item_id) values($1,'unique-sku','unique-uuid','sandbox',650,$2)", [id, itemId]);
     await db.query("update ebay_listings set shipping_policy_id='2000' where watch_id=$1", [id]);
@@ -295,4 +296,5 @@ test('database upgrade, leases, stock collisions and private grants on PostgreSQ
     assert.equal(permission.rows[0].t, false); assert.equal(permission.rows[0].f, false);
   } finally { await db.close(); }
 });
+
 

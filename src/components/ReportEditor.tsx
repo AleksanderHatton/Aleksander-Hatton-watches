@@ -145,11 +145,10 @@ function VideoField({
   return (
     <>
       <h4>
-        <Film /> Private condition video
+        <Film /> Condition video
       </h4>
       <p>
-        Choose an MP4, MOV or WebM up to 350 MB. Audio is removed before upload. Clips over 50 MB are
-        compressed for you to preview.
+        Choose an MP4, MOV or WebM up to 350 MB. Videos are prepared as silent H.264 MP4s at up to 1080p for eBay. Preview any converted or compressed copy before saving. The website copy stays in secure storage.
       </p>
       {preparing && (
         <div className="clip-review">
@@ -400,3 +399,4 @@ export function ReportRequests() {
     </section>
   );
 }
+

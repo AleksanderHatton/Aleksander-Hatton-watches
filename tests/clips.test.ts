@@ -45,7 +45,10 @@ test('a small condition clip loses all audio tracks and retains the original vid
 });
 
 test('a one-minute 4K clip fits a full-HD frame in either orientation without cropping or upscaling', () => {
+  assert.deepEqual(outputSize(3840, 2160, 30000000), { width: 1920, height: 1080, fit: 'contain' });
+  assert.deepEqual(outputSize(2000, 2000, 30000000), { width: 1080, height: 1080, fit: 'contain' });
   assert.deepEqual(outputSize(3840, 2160, 6400000), { width: 1920, height: 1080, fit: 'contain' });
   assert.deepEqual(outputSize(2160, 3840, 6400000), { width: 1080, height: 1920, fit: 'contain' });
   assert.deepEqual(outputSize(960, 540, 6400000), { width: 960, height: 540, fit: 'contain' });
 });
+
