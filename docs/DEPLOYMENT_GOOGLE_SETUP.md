@@ -18,7 +18,7 @@ Before switching payment code, pause checkout briefly and expire outstanding old
 Replace the files in the GitHub repository with the contents of the updated project folder. Keep `.env` and credentials out of GitHub. Commit the updated `package-lock.json` as well as the code. Keep the same connected Netlify site and custom domain.
 
 - Node: use Node 22 or newer.
-- Build command: `npm run build`
+- Build command: `npm run check`
 - Publish directory: `dist`
 - Functions directory: `netlify/functions`
 - Configuration: `netlify.toml` must remain at the project root.
@@ -33,7 +33,7 @@ Preserve existing working environment variables. Set these on Netlify for build 
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Server database access; server only |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Server payment credentials; a restricted key with the required Checkout read/write permissions is preferred |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL` | Transactional email; use your verified sending domain |
-| `SITE_URL` | Exact production origin, e.g. `https://www.ahwatches.com`, with no path or trailing slash |
+| `SITE_URL` | Exact production origin, e.g. `https://ahwatches.com`, with no path or trailing slash |
 | `BUSINESS_LEGAL_NAME`, `BUSINESS_COMPANY_NUMBER`, `BUSINESS_CORRESPONDENCE_ADDRESS` | Verified trading/legal details displayed publicly |
 
 Netlify deploy previews/branch deploys receive noindex signals and do not expose a Merchant Center feed. Use separate test credentials/database for preview deployments. On production, confirm HTTP→HTTPS and your chosen primary hostname in Netlify domain settings. The code's canonical URLs use `SITE_URL`.
@@ -44,7 +44,7 @@ Run `npm ci` and `npm run check` locally for type checking, automated tests and 
 
 Keep the endpoint at:
 
-`https://www.ahwatches.com/.netlify/functions/stripe-webhook`
+`https://ahwatches.com/.netlify/functions/stripe-webhook`
 
 Enable all four events, using the real deployed domain if different:
 
@@ -65,17 +65,21 @@ Checkout collects a UK shipping address through Stripe. Confirm your actual deli
 
 1. Open Google Search Console using the business-owned Google account.
 2. Add the real domain property and verify it using the DNS record Google supplies.
-3. Submit `https://www.ahwatches.com/sitemap.xml`.
+3. Submit `https://ahwatches.com/sitemap.xml`.
 4. Inspect the home page, one available watch, one sold watch, a brand collection and Sell Your Watch. Run the live URL test and inspect rendered HTML.
 5. Request indexing for a few important URLs after verification. It is not an instant-indexing guarantee.
 
-The sitemap reads live database records, includes useful sold listings and brand/category pages, and uses modification dates. It fetches beyond the old 1,000-row limit and can return a sitemap index when large. A database outage returns 503 rather than an empty successful sitemap. Product/page URLs do not require renaming.
+The sitemap reads live database records, includes sold listings, brands and public catalogue photos, and uses modification dates. Netlify serves it from the sitemap function. The static fallback covers editorial routes only. The watch photo function serves unchanged public catalogue JPEGs on the shop domain because storage responses include a noindex directive. The photo route accepts only immutable filenames issued by the catalogue uploader. Reports, videos and valuation photos stay separate.
+
+Check that the About page has both names for the founder and uses the founder portrait. For a newly listed watch, check the exact reference in the page heading, its price and availability in the Product data, and the public photo URLs in the sitemap. Use the preview in the stock editor to check the generated text. Google may pick different wording. Do not submit a new sitemap for each watch.
+
+The sitemap function fetches beyond the old 1,000-row limit and can return a sitemap index when large. A database outage returns 503 rather than an empty successful sitemap. Product/page URLs do not require renaming.
 
 ## 5. Merchant Center free listings
 
 1. Create/use the business-owned Merchant Center account and verify/claim the same website.
 2. Enter truthful business information, contact details, shipping coverage, costs, processing/delivery times and return settings.
-3. Add a **scheduled URL product data source** pointing to `https://www.ahwatches.com/products.xml`. Choose the most frequent fetch schedule available and run an initial fetch.
+3. Add a **scheduled URL product data source** pointing to `https://ahwatches.com/products.xml`. Choose the most frequent fetch schedule available and run an initial fetch.
 4. Enable free listings and review account-level and product-level issues. Paid ads are optional and are not configured here.
 5. Test an available watch, reserve it, then mark an example permanently Sold. Fetch again and verify the corresponding offer is removed. Configure this as a complete replacement data source, not an incremental append-only upload. Keep no second source auto-recreating sold offers.
 
@@ -93,7 +97,7 @@ Existing Google Search/Shopping approvals cannot be verified from a ZIP. Use Goo
 - Mark an off-platform sale **Sold** in the dealer dashboard immediately. A Stripe sale does this automatically. Do not delete sold listings.
 - A stock item with an active payment hold cannot have its price/availability changed until the payment is resolved. Do not manually sell it elsewhere during that hold.
 - Sold listings retain the original photos and description. Their previous asking price is labelled **Last advertised at**, not an asserted transaction price.
-- Archive pages link buyers to current stock or sourcing and owners to valuations, carrying the reference and stock ID into the form.
+- Archive pages link buyers to current stock and owners to valuations, carrying the reference and stock ID into the form.
 - A returned watch can be made Available again once checked and ready; update condition/photos before offering it.
 
 Unknown product URLs return 404. Useful sold pages stay 200. Search results and account/admin pages are noindex. Product schema uses the physical stock ID as SKU, not the model reference. No fake review stars, full serials, manufacturer warranties or showroom opening hours are generated.
@@ -104,7 +108,7 @@ The old product template asserted universal 24-month certification, in-house ser
 
 Review the public delivery, returns, warranty, privacy and terms pages in `src/shared/content.ts` against your actual operation. Add your verified company/address information above. Confirm return postage arrangements, delivery timings, retention practices and any specific warranties before launch; generic copy is not a substitute for your final business terms. Do not claim Business Profile/Maps eligibility while operating only online. Reassess eligibility if your actual in-person business model changes.
 
-Two practical watch guides and four brand buying pages are included. No guessed CAF7010 specifications or invented market-price guide has been published. Add reference-specific guides only with verified information and meaningful experience/photos.
+Four practical watch guides and four brand buying pages are included. No guessed CAF7010 specifications or invented market-price guide has been published. Add reference-specific guides only with verified information and meaningful experience/photos.
 
 ## 8. Review after launch
 

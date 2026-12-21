@@ -1,5 +1,7 @@
 import { buyingBrands } from '../../src/shared/content';
+import { compactReference, known } from '../../src/shared/watch-search';
 import { getServiceSupabase, toWatch } from './_shared';
+import { publicPhotos } from './lib/photos';
 import {
   brandUrl,
   budgets,
@@ -49,9 +51,29 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
       address: process.env.BUSINESS_CORRESPONDENCE_ADDRESS || '',
     },
   };
-  if (['home', 'catalogue', 'product'].includes(route.kind)) {
-    const brandRows = await allWatches(db, 'id,brand');
-    data.brands = [...new Map(brandRows.map((x) => [slug(x.brand), x.brand as string])).values()].sort();
+  const publicWatch = (row: any) => publicPhotos(toWatch(row), data.origin);
+  // Neither individual watches nor the homepage need a full inventory scan.
+  const words = route.kind === 'catalogue' ? route.query.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) || [] : [];
+  const findReference = words.some((word) => /\d/.test(word) && word.length >= 4);
+  const aliases = new Map<string, Set<string>>();
+  if (route.kind === 'catalogue' && (route.path !== '/sold-watches' || findReference)) {
+    const brandRows = await allWatches(db, findReference ? 'id,brand,reference' : 'id,brand');
+    data.brands = [
+      ...new Map(
+        brandRows.filter((x) => slug(x.brand)).map((x) => [slug(x.brand), x.brand as string]),
+      ).values(),
+    ].sort();
+    // Reuse the existing brand lookup for exact, punctuation-free reference searches.
+    // Only letters, digits, spaces and reference separators can enter the quoted filter.
+    if (findReference)
+      for (const row of brandRows) {
+        const ref = row.reference || '';
+        if (!/^[a-z0-9. /-]{4,80}$/i.test(ref)) continue;
+        const short = compactReference(ref).toLowerCase();
+        if (!short) continue;
+        if (!aliases.has(short)) aliases.set(short, new Set());
+        aliases.get(short)!.add(ref);
+      }
   }
   if (route.brand && !data.brands.some((b) => slug(b) === route.brand)) {
     if (buyingBrands[route.brand]) {
@@ -75,17 +97,29 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
       data.status = 404;
       return data;
     }
-    data.watch = toWatch(row);
-    const related = await db
-      .from('watches')
-      .select(PUBLIC_FIELDS)
-      .eq('brand', row.brand)
-      .eq('status', 'Available')
-      .neq('id', row.id)
-      .order('created_at', { ascending: false })
-      .limit(4);
+    data.watch = publicWatch(row);
+    const available = () =>
+      db
+        .from('watches')
+        .select(PUBLIC_FIELDS)
+        .eq('brand', row.brand)
+        .eq('status', 'Available')
+        .neq('id', row.id)
+        .order('created_at', { ascending: false });
+    // A replacement may be older than the four newest watches from this brand.
+    const [related, replacement] = await Promise.all([
+      available().limit(4),
+      row.status !== 'Available' && known(row.reference)
+        ? available().eq('reference', row.reference).limit(1)
+        : null,
+    ]);
     if (related.error) throw related.error;
-    data.watches = (related.data || []).map(toWatch);
+    if (replacement?.error) throw replacement.error;
+    const match = replacement?.data?.[0];
+    const others = related.data || [];
+    data.watches = (match ? [match, ...others.filter((w) => w.id !== match.id)] : others)
+      .slice(0, 4)
+      .map(publicWatch);
   } else if (['home', 'catalogue'].includes(route.kind)) {
     let q = db.from('watches').select(PUBLIC_FIELDS, { count: 'exact' });
     if (route.sort) q = q.order('price', { ascending: route.sort === 'low' });
@@ -108,14 +142,35 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
         data.brands.find((b) => slug(b) === route.brand),
       );
     // Apply separate groups so e.g. "Tudor 7995" can span brand and reference.
-    const words = route.query.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) || [];
-    for (const word of words)
-      q = q.or(`brand.ilike.%${word}%,model.ilike.%${word}%,reference.ilike.%${word}%`);
+    for (const word of words) {
+      const forms = Array.from(aliases.get(word.toLowerCase()) || []).map(
+        (ref) => 'reference.eq."' + ref + '"',
+      );
+      q = q.or(
+        [`brand.ilike.%${word}%`, `model.ilike.%${word}%`, `reference.ilike.%${word}%`, ...forms].join(','),
+      );
+    }
     const size = route.kind === 'home' ? 12 : PAGE_SIZE;
     const start = (route.page - 1) * size;
-    const { data: rows, error, count } = await q.range(start, start + size - 1);
+    const brand = data.brands.find((b) => slug(b) === route.brand);
+    const showPast =
+      brand && route.page === 1 && !route.query && !route.budget && !route.available && !route.sort;
+    const [{ data: rows, error, count }, past] = await Promise.all([
+      q.range(start, start + size - 1),
+      showPast
+        ? db
+            .from('watches')
+            .select(PUBLIC_FIELDS)
+            .eq('status', 'Sold')
+            .ilike('brand', brand)
+            .order('created_at', { ascending: false })
+            .limit(4)
+        : null,
+    ]);
     if (error) throw error;
-    data.watches = (rows || []).map(toWatch);
+    if (past?.error) throw past.error;
+    if (past?.data?.length) data.pastWatches = past.data.map(publicWatch);
+    data.watches = (rows || []).map(publicWatch);
     data.total = count || 0;
     if (route.page > 1 && start >= data.total) {
       data.route.kind = 'notfound';
@@ -127,7 +182,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
 export function sitemapPaths(rows: any[]) {
   return [
     ...staticPaths,
-    ...[...new Set(rows.map((r) => r.brand as string))].map(brandUrl),
+    ...new Set(rows.filter((r) => slug(r.brand)).map((r) => brandUrl(r.brand))),
     ...rows.map((r) => `/watch/${r.id}`),
   ];
 }

@@ -1,5 +1,6 @@
 import type { Watch } from '../types';
 import { watchUrl } from './catalogue';
+import { caseSizeLabel } from './watch-search';
 
 export const videoBucket = 'condition-videos';
 // The editor can read a larger original locally. Only the approved copy goes to Storage.
@@ -78,7 +79,7 @@ export function conditionText(w: Watch) {
 }
 export function fitRows(w: Watch) {
   return [
-    ['Case size', w.caseSize],
+    ['Case size', caseSizeLabel(w.caseSize)],
     ...dimensions.map(([key, label, unit]) => [label, w.report?.[key] ? w.report[key] + ' ' + unit : '']),
   ].filter(([, v]) => v);
 }

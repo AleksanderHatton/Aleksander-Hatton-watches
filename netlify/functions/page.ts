@@ -10,13 +10,41 @@ export function renderDocument(template: string, data: ReturnType<typeof emptyPa
   const meta = metadata(data);
   const robots =
     robotsHeader() || (meta.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
-  const head = `${data.route.kind === 'home' ? '<link rel="preload" as="image" href="/media/speedmaster.webp" fetchpriority="high">' : ''}<title>${xml(meta.title)}</title><meta name="description" content="${xml(meta.description)}"><link rel="canonical" href="${xml(meta.canonical)}"><meta name="robots" content="${robots}"><meta property="og:title" content="${xml(meta.title)}"><meta property="og:description" content="${xml(meta.description)}"><meta property="og:url" content="${xml(meta.canonical)}"><meta property="og:type" content="${data.watch ? 'product' : 'website'}"><meta property="og:site_name" content="Aleksander Hatton Watches"><meta name="twitter:card" content="${meta.image ? 'summary_large_image' : 'summary'}">${meta.image ? `<meta property="og:image" content="${xml(meta.image)}"><meta name="twitter:image" content="${xml(meta.image)}">` : ''}<script id="site-schema" type="application/ld+json">${jsonSafe(schema(data))}</script>`;
+  const tags = [
+    ['name', 'description', meta.description],
+    ['name', 'robots', robots],
+    ['property', 'og:title', meta.title],
+    ['property', 'og:description', meta.description],
+    ['property', 'og:url', meta.canonical],
+    ['property', 'og:type', meta.type],
+    ['property', 'og:locale', 'en_GB'],
+    ['property', 'og:site_name', 'Aleksander Hatton Watches'],
+    ['name', 'twitter:card', meta.image && meta.type !== 'profile' ? 'summary_large_image' : 'summary'],
+    ['name', 'twitter:title', meta.title],
+    ['name', 'twitter:description', meta.description],
+    ['property', 'og:image', meta.image],
+    ['property', 'og:image:alt', meta.image && meta.imageAlt],
+    ['name', 'twitter:image', meta.image],
+    ['name', 'twitter:image:alt', meta.image && meta.imageAlt],
+  ];
+  const head = [
+    data.route.kind === 'home'
+      ? '<link rel="preload" as="image" href="/media/speedmaster.webp" fetchpriority="high">'
+      : '',
+    '<title>' + xml(meta.title) + '</title>',
+    '<link rel="canonical" href="' + xml(meta.canonical) + '">',
+    ...tags
+      .filter(([, , value]) => !!value)
+      .map(([attr, name, value]) => '<meta ' + attr + '="' + name + '" content="' + xml(value) + '">'),
+    '<script id="site-schema" type="application/ld+json">' + jsonSafe(schema(data)) + '</script>',
+  ].join('');
   return template
     .replace(/<title>[\s\S]*?<\/title>/, '')
-    .replace('<!--SEO_HEAD-->', head)
+    .replace('<!--SEO_HEAD-->', () => head)
     .replace(
       '<div id="root"></div>',
-      `<div id="root">${renderToString(React.createElement(Storefront, { data }))}</div><script id="page-data" type="application/json">${jsonSafe(data)}</script>`,
+      () =>
+        `<div id="root">${renderToString(React.createElement(Storefront, { data }))}</div><script id="page-data" type="application/json">${jsonSafe(data)}</script>`,
     );
 }
 export const handler = async (event: any) => {

@@ -10,7 +10,7 @@ import {
   watchUrl,
   type PageData,
 } from '../shared/catalogue';
-import { policies } from '../shared/content';
+import { founder, policies } from '../shared/content';
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, WHATSAPP_URL } from '../lib/contact';
 import type { Watch } from '../types';
 
@@ -505,7 +505,7 @@ export default function ShopShell({ data, children }: { data: PageData; children
               <div>
                 <h3>Talk to us</h3>
                 <a href="/about" aria-current={data.route.kind === 'about' ? 'page' : undefined}>
-                  About us
+                  Meet {founder.shortName}
                 </a>
                 <a href="/contact">Contact us</a>
                 <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>

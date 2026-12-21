@@ -13,7 +13,7 @@ export default function About() {
         </div>
         <img
           className="founder-photo"
-          src="/media/leo-hatton.jpg"
+          src={founder.portrait}
           alt={founder.name + ' seated beside a window overlooking the city at night'}
           width="900"
           height="1600"
@@ -21,9 +21,9 @@ export default function About() {
         />
         <div className="founder-story">
           <p>
-            My passion for horology began at the University of Sheffield, where I started sourcing and 
-            trading watches alongside my studies. I founded Aleksander Hatton Watches to offer a better 
-            way into watch collecting—bridging the gap between full retail markups and the uncertainty 
+            I’m {founder.shortName}. My passion for horology began at the University of Sheffield, where I started
+            sourcing and trading watches alongside my studies. I founded Aleksander Hatton Watches to offer a
+            better way into watch collecting—bridging the gap between full retail markups and the uncertainty
             of online auctions.
           </p>
           <p>

@@ -1,10 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.ahwatches.com/</loc><priority>1.0</priority></url>
-  <url><loc>https://www.ahwatches.com/shop</loc><priority>0.9</priority></url>
-  <url><loc>https://www.ahwatches.com/sell-your-watch</loc><priority>0.8</priority></url>
-  <url><loc>https://www.ahwatches.com/watch-guides</loc><priority>0.7</priority></url>
-  <url><loc>https://www.ahwatches.com/contact</loc><priority>0.5</priority></url>
-  <url><loc>https://www.ahwatches.com/watch-guides/your-first-watch</loc></url>
-  <url><loc>https://www.ahwatches.com/watch-guides/owning-a-watch</loc></url>
+  <url><loc>https://ahwatches.com/</loc></url>
+  <url><loc>https://ahwatches.com/shop</loc></url>
+  <url><loc>https://ahwatches.com/sold-watches</loc></url>
+  <url><loc>https://ahwatches.com/sell-your-watch</loc></url>
+  <url><loc>https://ahwatches.com/contact</loc></url>
+  <url><loc>https://ahwatches.com/about</loc></url>
+  <url><loc>https://ahwatches.com/watch-guides</loc></url>
+  <url><loc>https://ahwatches.com/sell-your-watch/tag-heuer</loc></url>
+  <url><loc>https://ahwatches.com/sell-your-watch/longines</loc></url>
+  <url><loc>https://ahwatches.com/sell-your-watch/breitling</loc></url>
+  <url><loc>https://ahwatches.com/sell-your-watch/tudor</loc></url>
+  <url><loc>https://ahwatches.com/watch-guides/your-first-watch</loc></url>
+  <url><loc>https://ahwatches.com/watch-guides/owning-a-watch</loc></url>
+  <url><loc>https://ahwatches.com/watch-guides/find-your-watch-reference</loc></url>
+  <url><loc>https://ahwatches.com/watch-guides/pre-owned-watch-condition</loc></url>
+  <url><loc>https://ahwatches.com/policies/shipping</loc></url>
+  <url><loc>https://ahwatches.com/policies/returns</loc></url>
+  <url><loc>https://ahwatches.com/policies/warranty</loc></url>
+  <url><loc>https://ahwatches.com/policies/privacy</loc></url>
+  <url><loc>https://ahwatches.com/policies/terms</loc></url>
+  <url><loc>https://ahwatches.com/policies/cookie</loc></url>
+  <url><loc>https://ahwatches.com/policies/photography</loc></url>
 </urlset>

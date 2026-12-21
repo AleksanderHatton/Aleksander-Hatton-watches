@@ -109,7 +109,7 @@ function FilmReel() {
       <div className="feature-content wrap">
         <div className="hero-copy">
           <h1>
-            Find your
+            Find your{' '}
             <br />
             first watch<span>.</span>
           </h1>

@@ -1,3 +1,5 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
   command = "npm run check"
   publish = "dist"
@@ -9,6 +11,12 @@
 
 [functions.page]
   included_files = ["dist/index.html"]
+
+[[redirects]]
+  from = "/watch-photos/*"
+  to = "/.netlify/functions/watch-photo/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/sitemap.xml"
@@ -35,6 +43,13 @@
 
 [[redirects]]
   from = "/"
+  to = "/.netlify/functions/page"
+  status = 200
+  force = true
+
+# Direct requests for the template should use the same canonical redirect as other aliases.
+[[redirects]]
+  from = "/index.html"
   to = "/.netlify/functions/page"
   status = 200
   force = true

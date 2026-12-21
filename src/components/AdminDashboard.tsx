@@ -10,6 +10,7 @@ import { migrateDataImage, uploadImageFile } from '../lib/uploads';
 import { ReportEditor, ReportRequests, uploadClip } from './ReportEditor';
 import { reportUrl, type ConditionDetails } from '../shared/condition';
 import { MAX_STOCK_IMAGES, WATCH_CONDITIONS } from '../shared/watch-options';
+import { known, listingCopy } from '../shared/watch-search';
 import EbaySettings, { EbayData, EbayWatchFields, emptyEbayForm, ebayPayload, formFromListing, ebayItemUrl } from './EbaySettings';
 
 interface AdminDashboardProps {
@@ -77,6 +78,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     mpn: '',
     gtin: ''
   });
+
+  const searchPreview = listingCopy({ ...stockForm, price: Number(stockForm.price) });
 
   // Photo viewer modal state
   const [activePhotoUrl, setActivePhotoUrl] = useState<string | null>(null);
@@ -629,7 +632,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Case reference *</label>
+                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Model reference</label>
                     <input 
                       type="text" 
                       name="reference" 
@@ -857,6 +860,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <p className="text-xs">Use <b>Sold</b> to retain the listing in the archive. Each physical watch needs its own record, even when its reference matches another watch.</p>
                 </fieldset>
 
+                {stockForm.brand.trim() && stockForm.model.trim() && (
+                  <aside className="space-y-2 border border-zinc-200 bg-white p-4 text-sm break-words">
+                    <h4 className="font-medium">Google Search preview</h4>
+                    <p className="text-base text-blue-900">{searchPreview.title}</p>
+                    <p className="text-zinc-700">{searchPreview.description}</p>
+                    {!known(stockForm.reference) && (
+                      <p className="text-amber-900">Add the exact model reference if you know it so buyers can find this watch by number. Keep the serial number private.</p>
+                    )}
+                    <p className="text-xs text-zinc-600">Saving updates the page and sitemap automatically. Google decides when to show it and may change the wording.</p>
+                  </aside>
+                )}
                 <ReportEditor key={editingId} value={report} change={setReport} disabled={savingStock}
                   videoPath={videoPath} file={clip} choose={file=>{setClip(file); if (!file) setVideoPath('');}}
                   progress={clipProgress} setPending={setPendingClip}/>

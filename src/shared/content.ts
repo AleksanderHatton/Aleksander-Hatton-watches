@@ -1,6 +1,8 @@
 // Public editorial content: no invented reference specifications or showroom claims.
 export const founder = {
   name: 'Leo Aleksander Hatton',
+  shortName: 'Leo Hatton',
+  portrait: '/media/leo-hatton.jpg',
   jobTitle: 'Founder & CEO',
 };
 

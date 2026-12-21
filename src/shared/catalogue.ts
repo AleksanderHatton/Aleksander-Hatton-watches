@@ -1,6 +1,9 @@
 import type { Watch } from '../types';
 import { buyingBrands, founder, guides, policies } from './content';
-export const DEFAULT_ORIGIN = 'https://www.ahwatches.com';
+import { caseSizeLabel, compactReference, identity, known, listingCopy } from './watch-search';
+import { CONTACT_EMAIL, CONTACT_PHONE_INTERNATIONAL } from '../lib/contact';
+export { identity, money } from './watch-search';
+export const DEFAULT_ORIGIN = 'https://ahwatches.com';
 export const PAGE_SIZE = 24;
 export const slug = (s: string) =>
   s
@@ -9,16 +12,7 @@ export const slug = (s: string) =>
     .replace(/^-|-$/g, '');
 export const watchUrl = (w: Pick<Watch, 'id'>) => `/watch/${w.id}`; // Keep existing indexed URLs.
 export const brandUrl = (brand: string) => `/shop/${slug(brand)}`;
-export const identity = (w: Watch) =>
-  `${w.brand} ${w.model}${w.reference && !w.model.includes(w.reference) ? ` ${w.reference}` : ''}`;
-export const money = (n: number) =>
-  new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-export function images(w: Watch) {
+export function images(w: Pick<Watch, 'image' | 'images'>) {
   return [
     ...new Set(
       [...(w.images || []), w.image].filter(
@@ -75,11 +69,13 @@ export function routeFor(input: string): Route {
     '/source': '/shop',
     '/source-a-watch': '/shop',
     '/index.html': '/',
+    '/sold': '/sold-watches',
+    '/guides': '/watch-guides',
   };
   const page = Math.max(1, Math.min(100000, Number.parseInt(u.searchParams.get('page') || '1', 10) || 1));
   const base = { path, page, query: (u.searchParams.get('q') || '').trim().slice(0, 100) };
   if (aliases[path]) return { ...base, kind: 'redirect', redirect: aliases[path] + u.search };
-  if (path === '/') return { ...base, kind: 'home' };
+  if (path === '/') return { ...base, page: 1, kind: 'home' };
   const filters = {
     budget: budgets.find((b) => b.key === u.searchParams.get('budget'))?.key,
     sort: ['low', 'high'].find((key) => key === u.searchParams.get('sort')),
@@ -117,6 +113,7 @@ export interface PageData {
   origin: string;
   watches: Watch[];
   watch?: Watch;
+  pastWatches?: Watch[];
   total: number;
   brands: string[];
   status: number;
@@ -131,122 +128,320 @@ export const emptyPage = (url: string): PageData => ({
   brands: [],
   status: 200,
 });
+export const jsonSafe = (x: unknown) =>
+  JSON.stringify(x).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+export const xml = (x: unknown) =>
+  String(x ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+    .replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!,
+    );
+export const staticPaths = [
+  '/',
+  '/shop',
+  '/sold-watches',
+  '/sell-your-watch',
+  '/contact',
+  '/about',
+  '/watch-guides',
+  ...Object.keys(buyingBrands).map((k) => `/sell-your-watch/${k}`),
+  ...Object.keys(guides).map((k) => `/watch-guides/${k}`),
+  ...Object.keys(policies).map((k) => `/policies/${k}`),
+];
+
+const siteName = 'Aleksander Hatton Watches';
+const guideCopy: Record<string, [string, string]> = {
+  'your-first-watch': [
+    'How to Choose Your First Pre-Owned Watch',
+    'Compare styles, try the wrist size tool and weigh up quartz and automatic movements. Learn what to check before buying your first pre-owned watch.',
+  ],
+  'owning-a-watch': [
+    'Watch Aftercare, Servicing Costs and Maintenance',
+    'Find out when to service a watch, what servicing can cost in the UK and how to look after the case, bracelet and movement.',
+  ],
+  'find-your-watch-reference': [
+    'How to Find Your Watch Reference Number',
+    'Learn where to look on a caseback, warranty card or invoice and how to tell a model reference from the serial number of an individual watch.',
+  ],
+  'pre-owned-watch-condition': [
+    'How to Check the Condition of a Pre-Owned Watch',
+    'Compare photos of the case, dial and bracelet, check what comes with the watch and learn which questions to ask about servicing and timekeeping.',
+  ],
+};
+const policyDescriptions: Record<string, string> = {
+  shipping:
+    'Check delivery arrangements for UK watch orders and how to contact us about a delivery date, an overseas enquiry or a parcel in transit.',
+  returns:
+    'How to tell us about a cancellation, return a watch bought online and request a refund from Aleksander Hatton Watches.',
+  warranty:
+    'Where to find warranty terms, service records and inspection notes for an individual watch, and how to ask about pressure testing.',
+  privacy:
+    'Read how Aleksander Hatton Watches handles your contact details, orders, valuation photos, account data and requests for condition reports.',
+  terms:
+    'Read the terms for buying a pre-owned watch online, requesting an estimate and selling a watch to Aleksander Hatton Watches.',
+  cookie:
+    'Learn how we use cookies and browser storage for sign-in, saved watches and time-limited access to condition reports.',
+  photography:
+    'Photo and film credits for our watch guides, homepage and About page, and how we show the individual watch in each listing.',
+};
 export function metadata(data: PageData) {
-  const { route: r, watch: w } = data;
-  let title = 'Aleksander Hatton Watches | Find Your First Pre-Owned Watch';
-  let description =
-    'Find your first pre-owned watch. Browse watches from £200, compare condition and fit, or ask our independent Sheffield team for help.';
-  let noindex =
+  const { route: r, watch: w, origin } = data;
+  const brand = data.brands.find((b) => slug(b) === r.brand);
+  const noindex =
     Boolean(data.noindex) ||
-    ['account', 'admin', 'condition', 'notfound'].includes(r.kind) ||
     data.status >= 400 ||
-    Boolean(r.query || r.budget || r.sort || r.available);
+    ['account', 'admin', 'condition', 'notfound', 'redirect', 'unavailable'].includes(r.kind) ||
+    (r.kind === 'catalogue' && Boolean(r.query || r.budget || r.sort || r.available));
+  let title = 'Pre-Owned Watches UK | ' + siteName;
+  let description =
+    'Find your first pre-owned watch with an independent UK watch dealer. Compare prices, photos and condition notes, or get a valuation for your watch.';
+  let image: string | undefined;
+  let imageAlt: string | undefined;
+  let type = 'website';
+  if (r.kind === 'home') {
+    image = origin + '/media/speedmaster.webp';
+    imageAlt = 'Omega Speedmaster from the first watch guide';
+  }
   if (r.kind === 'product' && w) {
-    title = `${identity(w)} | ${w.status === 'Sold' ? 'Sold' : w.status === 'Reserved' ? 'Reserved' : 'Pre-Owned'} | Aleksander Hatton`;
-    description =
-      `${identity(w)}. ${w.status === 'Sold' ? 'This example has sold. Browse our available watches.' : w.status === 'Reserved' ? 'This example is reserved. Enquire about availability.' : `Available at ${money(w.price)}.`} ${w.condition ? `Condition: ${w.condition}. ` : ''}${w.description || 'View photographs and details of this individual watch.'}`.slice(
-        0,
-        300,
-      );
+    ({ title, description } = listingCopy(w));
+    image = images(w)[0];
+    imageAlt = identity(w);
+    type = 'product';
   }
   if (r.kind === 'catalogue') {
-    const brand = data.brands.find((b) => slug(b) === r.brand) || '';
-    title = `${r.path === '/sold-watches' ? 'Sold Watch Archive' : `${brand ? brand + ' ' : ''}Pre-Owned Watches for Sale`}${r.page > 1 ? ` – Page ${r.page}` : ''} | Aleksander Hatton`;
-    description =
-      r.path === '/sold-watches'
-        ? 'Explore previously sold watches, their references and original photographs. Find current alternatives or request a valuation for your watch.'
-        : `Browse ${brand || 'our'} current watches with individual photographs, condition notes and prices.`;
+    const archive = r.path === '/sold-watches';
+    const pastOnly = !!brand && !data.total && !!data.pastWatches?.length;
+    const heading = archive
+      ? 'Sold Watch Archive'
+      : 'Pre-Owned ' + (brand ? brand + ' ' : '') + 'Watches' + (pastOnly ? '' : ' for Sale');
+    const page = r.page > 1 ? ' – Page ' + r.page : '';
+    title = heading + page + ' | Aleksander Hatton';
+    description = archive
+      ? 'Explore previously sold watches by brand, model and reference. View original photos and condition notes, then compare watches currently available.'
+      : pastOnly
+        ? 'See previously sold ' +
+          brand +
+          ' watches and their original photos and references. No ' +
+          brand +
+          ' watches are currently listed for sale.'
+        : 'Compare pre-owned ' +
+          (brand ? brand + ' ' : '') +
+          'watches from our UK collection. Check each reference, price, condition and what comes with the watch.';
+    if (r.page > 1) description = 'Page ' + r.page + '. ' + description;
   }
   if (r.kind === 'sell') {
-    const b = r.key ? buyingBrands[r.key].name : '';
-    title = `Sell Your ${b || 'Watch'} | Watch Valuation | Aleksander Hatton`;
-    description = `Request an initial valuation for your ${b || 'watch'}. Share the reference, condition and photographs. Final offers are subject to inspection.`;
+    const b = r.key && buyingBrands[r.key];
+    title = 'Sell Your ' + (b ? b.name + ' Watch' : 'Watch') + ' | Free UK Valuation | Aleksander Hatton';
+    description = b
+      ? 'Get a free initial valuation for your ' +
+        b.name +
+        '. We consider ' +
+        b.models +
+        '. Send photos to start.'
+      : 'Sell your watch to an independent UK dealer. Send photos, the model reference and condition for a free initial valuation before inspection.';
+  }
+  if (r.kind === 'guides') {
+    title = 'Pre-Owned Watch Buying and Care Guides | Aleksander Hatton';
+    description =
+      'Choose your first watch, compare wrist sizes, find a model reference, check condition and plan for servicing with our practical watch guides.';
   }
   if (r.kind === 'guide') {
-    title = `${guides[r.key!].title} | Aleksander Hatton`;
-    description = guides[r.key!].summary;
+    const guide = guides[r.key!];
+    const [heading, summary] = guideCopy[r.key!] || [guide.title, guide.summary];
+    title = heading + ' | Aleksander Hatton';
+    description = summary;
+    type = 'article';
+    if (r.path === firstGuide) {
+      image = origin + '/media/conquest.webp';
+      imageAlt = 'Longines Conquest with a blue dial';
+    }
   }
   if (r.kind === 'about') {
-    title = `${founder.name}, Founder & CEO | Aleksander Hatton Watches`;
-    description = 'I founded Aleksander Hatton Watches to help you choose your first pre-owned watch at a fair price, with clear advice on condition, fit and servicing.';
+    title = founder.shortName + ' | Founder & CEO of ' + siteName;
+    description =
+      'Meet Leo Hatton, founder of Aleksander Hatton Watches. Learn how he started trading watches at the University of Sheffield and how he selects each watch.';
+    type = 'profile';
+    image = origin + founder.portrait;
+    imageAlt = founder.name + ', ' + founder.jobTitle + ' of ' + siteName;
+  }
+  if (r.kind === 'contact') {
+    title = 'Contact Aleksander Hatton Watches | Sheffield, UK';
+    description =
+      'Contact our Sheffield team by phone, email or WhatsApp for help with a specific watch, sizing, a valuation or an existing order.';
   }
   const names: Record<string, string> = {
-    guides: 'Watch Guides',
-    contact: 'Contact',
     account: 'Your Account',
     condition: 'Watch condition report',
     admin: 'Dealer Dashboard',
     notfound: 'Page Not Found',
+    unavailable: 'Temporarily unavailable',
   };
-  if (names[r.kind]) title = `${names[r.kind]} | Aleksander Hatton`;
+  if (names[r.kind]) title = names[r.kind] + ' | Aleksander Hatton';
   if (r.kind === 'policy') {
-    title = `${policies[r.key!].title} | Aleksander Hatton`;
-    description = policies[r.key!].paragraphs[0];
+    title = policies[r.key!].title + ' | ' + siteName;
+    description = policyDescriptions[r.key!] || policies[r.key!].paragraphs[0];
   }
   const canonical =
-    data.origin +
-    (w ? watchUrl(w) : r.path) +
-    (r.kind === 'catalogue' && r.page > 1 ? `?page=${r.page}` : '');
-  const image = w ? images(w)[0] : r.kind === 'about' ? data.origin + '/media/speedmaster.webp' : undefined;
-  return { title, description, canonical, noindex, image };
+    origin +
+    (w && r.kind === 'product' ? watchUrl(w) : r.path) +
+    (r.kind === 'catalogue' && r.page > 1 && !noindex ? '?page=' + r.page : '');
+  return { title, description, canonical, noindex, image, imageAlt, type };
 }
+
+function watchSchema(w: Watch, url: string, seller: string, origin: string) {
+  const reference = known(w.reference);
+  const short = compactReference(reference);
+  const details = [
+    ['Model reference', reference],
+    ['Year', known(w.year)],
+    ['Movement', known(w.movement)],
+    ['Calibre', known(w.report?.calibre)],
+    ['Case size', caseSizeLabel(w.caseSize)],
+    ['Dial colour', known(w.dialColour)],
+    ['Condition', known(w.condition)],
+  ]
+    .filter(([, value]) => value)
+    .map(([name, value]) => ({ '@type': 'PropertyValue', name, value }));
+  return {
+    '@type': 'Product',
+    '@id': url + '#product',
+    url,
+    name: identity(w),
+    ...(short ? { alternateName: identity(w).replace(reference, short) } : {}),
+    description: w.description || listingCopy(w).description,
+    image: images(w),
+    brand: { '@type': 'Brand', name: w.brand },
+    model: w.model,
+    sku: w.id,
+    ...(known(w.material) ? { material: w.material } : {}),
+    ...(details.length ? { additionalProperty: details } : {}),
+    // The case reference, stock ID and manufacturer identifiers are distinct.
+    ...(known(w.mpn) ? { mpn: known(w.mpn) } : {}),
+    ...(known(w.gtin) ? { gtin: known(w.gtin) } : {}),
+    itemCondition: 'https://schema.org/UsedCondition',
+    offers: {
+      '@type': 'Offer',
+      url,
+      price: w.price,
+      priceCurrency: 'GBP',
+      itemCondition: 'https://schema.org/UsedCondition',
+      availability:
+        'https://schema.org/' +
+        (w.status === 'Available' ? 'InStock' : w.status === 'Reserved' ? 'OutOfStock' : 'SoldOut'),
+      seller: { '@id': seller },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'GB',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 14,
+        merchantReturnLink: origin + '/policies/returns',
+      },
+    },
+  };
+}
+
 export function schema(data: PageData) {
+  const { route: r, origin, watch: w } = data;
+  const m = metadata(data);
+  const organisation = origin + '/#organisation';
+  const person = origin + '/about#leo-hatton';
+  const site = origin + '/#website';
   const org = {
     '@type': 'Organization',
-    '@id': `${data.origin}/#organisation`,
-    name: 'Aleksander Hatton Watches',
-    url: data.origin + '/',
-    logo: data.origin + '/favicon.png',
-    telephone: '+447469478871',
-    email: 'inquiries@ahwatches.com',
-    ...(data.route.kind === 'about' && {
+    '@id': organisation,
+    name: siteName,
+    url: origin + '/',
+    logo: origin + '/favicon.png',
+    telephone: CONTACT_PHONE_INTERNATIONAL,
+    email: CONTACT_EMAIL,
+    ...(data.business?.name && { legalName: data.business.name }),
+    ...((r.kind === 'about' || r.kind === 'home') && {
       founder: {
         '@type': 'Person',
+        '@id': person,
         name: founder.name,
+        alternateName: founder.shortName,
         jobTitle: founder.jobTitle,
+        url: origin + '/about',
+        image: origin + founder.portrait,
       },
     }),
   };
-  const graph: any[] = [org];
-  const m = metadata(data);
-  if (data.route.kind === 'about') {
+  const graph: any[] = [
+    org,
+    {
+      '@type': 'WebSite',
+      '@id': site,
+      url: origin + '/',
+      name: siteName,
+      inLanguage: 'en-GB',
+      publisher: { '@id': organisation },
+    },
+  ];
+  const page = {
+    '@id': m.canonical + '#webpage',
+    url: m.canonical,
+    name: m.title,
+    description: m.description,
+    inLanguage: 'en-GB',
+    isPartOf: { '@id': site },
+  };
+  if (r.kind === 'about') {
     graph.push({
-      '@type': 'AboutPage',
-      url: m.canonical,
-      name: m.title,
-      description: m.description,
-      about: { '@id': org['@id'] },
-    });
-  }
-  const w = data.watch;
-  if (w && images(w).length) {
-    graph.push({
-      '@type': 'Product',
-      '@id': m.canonical + '#product',
-      name: identity(w),
-      description:
-        w.description ||
-        `${identity(w)}. Condition: ${w.condition || 'See photographs and ask for details'}.`,
-      image: images(w),
-      brand: { '@type': 'Brand', name: w.brand },
-      sku: w.id,
-      ...(w.mpn ? { mpn: w.mpn } : {}),
-      ...(w.gtin ? { gtin: w.gtin } : {}),
-      itemCondition: 'https://schema.org/UsedCondition',
-      offers: {
-        '@type': 'Offer',
-        url: m.canonical,
-        price: w.price,
-        priceCurrency: 'GBP',
-        itemCondition: 'https://schema.org/UsedCondition',
-        availability: `https://schema.org/${w.status === 'Available' ? 'InStock' : w.status === 'Reserved' ? 'OutOfStock' : 'SoldOut'}`,
-        seller: { '@id': org['@id'] },
+      '@type': 'ProfilePage',
+      ...page,
+      mainEntity: {
+        ...org.founder,
+        worksFor: { '@id': organisation },
+        mainEntityOfPage: { '@id': page['@id'] },
       },
+      primaryImageOfPage: { '@type': 'ImageObject', contentUrl: m.image },
+    });
+  } else if (r.kind === 'product' && w && images(w).length && w.price > 0) {
+    const product = watchSchema(w, m.canonical, organisation, origin);
+    graph.push(product, { '@type': 'ItemPage', ...page, mainEntity: { '@id': product['@id'] } });
+  } else if (r.kind === 'catalogue' && !m.noindex) {
+    const watches = data.watches.length ? data.watches : data.pastWatches || [];
+    graph.push({
+      '@type': 'CollectionPage',
+      ...page,
+      ...(watches.length && {
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: watches.map((watch, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            url: origin + watchUrl(watch),
+            name: identity(watch),
+          })),
+        },
+      }),
+    });
+  } else if (r.kind === 'guide') {
+    graph.push({
+      '@type': 'Article',
+      '@id': m.canonical + '#article',
+      url: m.canonical,
+      headline: guides[r.key!].title,
+      description: m.description,
+      publisher: { '@id': organisation },
+      inLanguage: 'en-GB',
+      ...(m.image && { image: m.image }),
+    });
+  } else if (!m.noindex) {
+    graph.push({
+      '@type': r.kind === 'contact' ? 'ContactPage' : r.kind === 'guides' ? 'CollectionPage' : 'WebPage',
+      ...page,
     });
   }
-  if (data.route.path !== '/' && !m.noindex) {
-    const crumbs = [{ name: 'Home', url: data.origin + '/' }];
-    if (w) crumbs.push({ name: w.brand, url: data.origin + brandUrl(w.brand) });
+  if (r.path !== '/' && !m.noindex) {
+    const crumbs = [{ name: 'Home', url: origin + '/' }];
+    if (w || r.brand) crumbs.push({ name: 'Shop watches', url: origin + '/shop' });
+    if (w) crumbs.push({ name: w.brand, url: origin + brandUrl(w.brand) });
+    if (r.kind === 'guide') crumbs.push({ name: 'Watch guides', url: origin + '/watch-guides' });
+    if (r.kind === 'sell' && r.key)
+      crumbs.push({ name: 'Sell your watch', url: origin + '/sell-your-watch' });
     crumbs.push({ name: w ? identity(w) : m.title.split(' | ')[0], url: m.canonical });
     graph.push({
       '@type': 'BreadcrumbList',
@@ -260,22 +455,3 @@ export function schema(data: PageData) {
   }
   return { '@context': 'https://schema.org', '@graph': graph };
 }
-export const jsonSafe = (x: unknown) =>
-  JSON.stringify(x).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
-export const xml = (x: unknown) =>
-  String(x ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!,
-  );
-export const staticPaths = [
-  '/',
-  '/shop',
-  '/sold-watches',
-  '/sell-your-watch',
-  '/contact',
-  '/about',
-  '/watch-guides',
-  ...Object.keys(buyingBrands).map((k) => `/sell-your-watch/${k}`),
-  ...Object.keys(guides).map((k) => `/watch-guides/${k}`),
-  ...Object.keys(policies).map((k) => `/policies/${k}`),
-];

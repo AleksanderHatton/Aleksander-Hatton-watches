@@ -1,12 +1,87 @@
-import {allWatches,origin,robotsHeader} from './_catalogue';
-import {identity,images,watchUrl,xml} from '../../src/shared/catalogue';
-import {toWatch} from './_shared';
-export function feedItems(rows:any[],base:string){return rows.map(toWatch).filter(w=>w.status!=='Sold'&&images(w).length>0&&w.price>0).map(w=>{
- const img=images(w);const el=(key:string,value:unknown)=>`<g:${key}>${xml(value)}</g:${key}>`;
- return '<item>'+el('id',w.id)+el('title',identity(w)+' – Pre-Owned')+el('description',w.description||`${identity(w)}. Condition: ${w.condition||'See listing'}. Box: ${w.box}. Papers: ${w.papers}.`)+el('link',base+watchUrl(w))+el('image_link',img[0])+img.slice(1,11).map(i=>el('additional_image_link',i)).join('')+el('price',w.price.toFixed(2)+' GBP')+el('availability',w.status==='Available'?'in_stock':'out_of_stock')+el('condition','used')+el('brand',w.brand)+(w.mpn?el('mpn',w.mpn):'')+(w.gtin?el('gtin',w.gtin):'')+'</item>';
- }).join('');}
-export const handler=async()=>{
- if(robotsHeader())return{statusCode:404,body:'Feed is available on production only.'};
- try{return{statusCode:200,headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'no-store'},body:`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Aleksander Hatton</title><link>${xml(origin())}</link><description>Current pre-owned watches</description>${feedItems(await allWatches(),origin())}</channel></rss>`};}
- catch(e){console.error('Product feed unavailable',e);return{statusCode:503,headers:{'Retry-After':'60','Cache-Control':'no-store'},body:'Feed temporarily unavailable'};}
+import { allWatches, origin, robotsHeader } from './_catalogue';
+import { identity, images, watchUrl, xml } from '../../src/shared/catalogue';
+import { caseSizeLabel, feedTitle, known } from '../../src/shared/watch-search';
+import { toWatch } from './_shared';
+import { publicPhotos } from './lib/photos';
+
+const field = (key: string, value: unknown) => '<g:' + key + '>' + xml(value) + '</g:' + key + '>';
+function detail(name: string, value?: string) {
+  if (!known(value)) return '';
+  return (
+    '<g:product_detail>' +
+    field('section_name', 'Watch specifications') +
+    field('attribute_name', name) +
+    field('attribute_value', known(value)) +
+    '</g:product_detail>'
+  );
+}
+
+export function feedItems(rows: any[], base: string) {
+  return rows
+    .map(toWatch)
+    .map((w) => {
+      const photos = images(publicPhotos(w, base));
+      if (w.status === 'Sold' || !photos.length || !(w.price > 0)) return '';
+      const description =
+        w.description.trim() ||
+        [
+          identity(w),
+          known(w.condition) && 'Condition: ' + w.condition,
+          w.box !== 'Unsure' && 'Box: ' + w.box,
+          w.papers !== 'Unsure' && 'Papers: ' + w.papers,
+        ]
+          .filter(Boolean)
+          .join('. ');
+      return [
+        '<item>',
+        field('id', w.id),
+        field('title', feedTitle(w)),
+        field('description', Array.from(description).slice(0, 5000).join('')),
+        field('link', base + watchUrl(w)),
+        field('image_link', photos[0]),
+        ...photos.slice(1, 11).map((photo) => field('additional_image_link', photo)),
+        field('price', w.price.toFixed(2) + ' GBP'),
+        field('availability', w.status === 'Available' ? 'in_stock' : 'out_of_stock'),
+        field('condition', 'used'),
+        field('brand', w.brand),
+        field('google_product_category', 201),
+        field('product_type', 'Pre-owned watches > ' + w.brand + ' > ' + w.model),
+        known(w.mpn) && field('mpn', known(w.mpn)),
+        known(w.gtin) && field('gtin', known(w.gtin)),
+        known(w.material) && field('material', w.material),
+        detail('Model reference', w.reference),
+        detail('Year', w.year),
+        detail('Case size', caseSizeLabel(w.caseSize)),
+        detail('Dial colour', w.dialColour),
+        detail('Movement', w.movement),
+        '</item>',
+      ].join('');
+    })
+    .join('');
+}
+
+export const handler = async () => {
+  if (robotsHeader()) return { statusCode: 404, body: 'Feed is available on production only.' };
+  try {
+    const base = origin();
+    const body =
+      '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>' +
+      '<title>Aleksander Hatton Watches</title><link>' +
+      xml(base) +
+      '</link><description>Current pre-owned watches</description>' +
+      feedItems(await allWatches(), base) +
+      '</channel></rss>';
+    return {
+      statusCode: 200,
+      headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' },
+      body,
+    };
+  } catch (error) {
+    console.error('Product feed unavailable', error);
+    return {
+      statusCode: 503,
+      headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' },
+      body: 'Feed temporarily unavailable',
+    };
+  }
 };

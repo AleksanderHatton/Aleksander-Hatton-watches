@@ -30,9 +30,11 @@ import {
 import type { Watch } from '../types';
 import { RequestCard, RequestDialog } from './ConditionReport';
 import { fitRows, reportDate, reportRef } from '../shared/condition';
+import { caseSizeLabel, compactReference, known } from '../shared/watch-search';
+import { buyingBrands } from '../shared/content';
 import { Modal, Save } from './ShopShell';
 
-export function WatchCard({ watch: w }: { watch: Watch }) {
+export function WatchCard({ watch: w, priority = false }: { watch: Watch; priority?: boolean }) {
   const photos = images(w);
   const [preview, enter] = useState(false);
   return (
@@ -40,7 +42,14 @@ export function WatchCard({ watch: w }: { watch: Watch }) {
       <a href={watchUrl(w)} onPointerEnter={() => enter(true)} onFocus={() => enter(true)}>
         <div className="card-image">
           {photos[0] ? (
-            <img src={photos[0]} alt={identity(w)} width="600" height="600" loading="lazy" />
+            <img
+              src={photos[0]}
+              alt={identity(w)}
+              width="600"
+              height="600"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
+            />
           ) : (
             <span>Photographs pending</span>
           )}
@@ -64,17 +73,19 @@ export function WatchCard({ watch: w }: { watch: Watch }) {
             {money(w.price)}
           </strong>
         </div>
-        <p className="card-details">{[w.reference, w.year, w.caseSize].filter(Boolean).join('   ·   ')}</p>
+        <p className="card-details">
+          {[known(w.reference), known(w.year), caseSizeLabel(w.caseSize)].filter(Boolean).join('   ·   ')}
+        </p>
       </a>
       <Save watch={w} />
     </article>
   );
 }
-function Grid({ watches }: { watches: Watch[] }) {
+function Grid({ watches, primary = false }: { watches: Watch[]; primary?: boolean }) {
   return (
     <div className="watch-grid">
-      {watches.map((w) => (
-        <WatchCard watch={w} key={w.id} />
+      {watches.map((w, i) => (
+        <WatchCard watch={w} key={w.id} priority={primary && i === 0} />
       ))}
     </div>
   );
@@ -214,7 +225,15 @@ export function Catalogue({ data }: { data: PageData }) {
         )}
       </div>
       {data.watches.length ? (
-        <Grid watches={data.watches} />
+        <Grid watches={data.watches} primary />
+      ) : brand && data.pastWatches?.length ? (
+        <p className="intro-text">
+          We have no {brand} watches for sale at the moment.{' '}
+          <a className="text-link" href="/shop">
+            Browse all current watches
+          </a>
+          .
+        </p>
       ) : (
         <div className="empty-state">
           <h2>No matching watches</h2>
@@ -232,7 +251,7 @@ export function Catalogue({ data }: { data: PageData }) {
       {data.total > PAGE_SIZE && (
         <nav className="pagination" aria-label="Catalogue pages">
           {r.page > 1 && (
-            <a rel="prev" href={path({ page: String(r.page - 1) })}>
+            <a rel="prev" href={path({ page: r.page === 2 ? '' : String(r.page - 1) })}>
               <ArrowLeft /> Previous
             </a>
           )}
@@ -244,6 +263,32 @@ export function Catalogue({ data }: { data: PageData }) {
               Next <ArrowRight />
             </a>
           )}
+        </nav>
+      )}
+      {brand && !!data.pastWatches?.length && (
+        <section className="block-space related">
+          <div className="title-row">
+            <h2>Previously sold {brand} watches</h2>
+            <a className="inline-link" href="/sold-watches">
+              Sold archive <ArrowRight />
+            </a>
+          </div>
+          <Grid watches={data.pastWatches} primary={!data.watches.length} />
+        </section>
+      )}
+      {!sold && data.brands.length > 0 && (
+        <nav className="brand-links" aria-label="Shop by brand">
+          <h2>Shop by brand</h2>
+          <div className="policy-links">
+            {data.brands.map((name) => (
+              <a key={name} href={brandUrl(name)} aria-current={brand === name ? 'page' : undefined}>
+                {name}
+              </a>
+            ))}
+            {r.brand && buyingBrands[r.brand] && (
+              <a href={'/sell-your-watch/' + r.brand}>Sell your {brand}</a>
+            )}
+          </div>
         </nav>
       )}
       <div className="end-note">
@@ -427,6 +472,17 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
     sold = w.status === 'Sold',
     available = w.status === 'Available';
   const included = (v: string) => (v === 'Yes' ? 'Included' : v === 'No' ? 'Not included' : 'Not confirmed');
+  const replacement =
+    !available &&
+    known(w.reference) &&
+    data.watches.find(
+      (item) =>
+        item.status === 'Available' &&
+        item.brand === w.brand &&
+        item.reference === w.reference &&
+        item.id !== w.id,
+    );
+  const shortRef = compactReference(w.reference);
   return (
     <>
       <nav className="crumb" aria-label="Breadcrumb">
@@ -444,7 +500,12 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
           </div>
           <h1>{identity(w)}</h1>
           <p className="hint">
-            {[w.year, w.caseSize, w.movement, w.condition && w.condition + ' condition']
+            {[
+              known(w.year),
+              caseSizeLabel(w.caseSize),
+              known(w.movement),
+              known(w.condition) && w.condition + ' condition',
+            ]
               .filter(Boolean)
               .join('  ·  ')}
           </p>
@@ -453,6 +514,11 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
             {money(w.price)}
           </div>
           <div className="stack">
+            {replacement && (
+              <a className="inline-link" href={watchUrl(replacement)}>
+                View another {identity(replacement)} in stock <ArrowRight />
+              </a>
+            )}
             {available ? (
               <button className="primary" onClick={() => onBuy?.(w)}>
                 Buy this watch <ArrowRight />
@@ -483,7 +549,7 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
               {[
                 ['AHW reference', reportRef(w)],
                 ['Brand', w.brand],
-                ['Reference', w.reference],
+                ['Reference', shortRef ? w.reference + ' (' + shortRef + ')' : w.reference],
                 ['Year', w.year],
                 ['Condition', w.condition],
                 ['Box', included(w.box)],

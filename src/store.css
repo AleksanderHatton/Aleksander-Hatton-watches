@@ -1179,6 +1179,22 @@ summary {
 .catalogue-title {
   margin-bottom: 34px;
 }
+.brand-links {
+  margin-top: 54px;
+  border-top: 1px solid var(--rule);
+  padding-top: 28px;
+}
+.brand-links h2 {
+  font-size: 24px;
+}
+.brand-links .policy-links {
+  justify-content: flex-start;
+  gap: 14px 26px;
+  font-size: 16px;
+}
+.brand-links a[aria-current='page'] {
+  border-color: currentColor;
+}
 .tools {
   flex-wrap: wrap;
 }

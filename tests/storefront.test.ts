@@ -49,9 +49,15 @@ test('About tells the founder story and links to the shop without relying on liv
   const org = graph.find((entry) => entry['@type'] === 'Organization');
   assert.equal(org.founder.name, 'Leo Aleksander Hatton');
   assert.equal(org.founder.jobTitle, 'Founder & CEO');
-  assert(!('image' in org.founder));
-  assert.equal(graph.find((entry) => entry['@type'] === 'AboutPage').about['@id'], org['@id']);
-  assert(metadata(data).title.includes(org.founder.name));
+  const profile = graph.find((entry) => entry['@type'] === 'ProfilePage');
+  assert.equal(profile.mainEntity['@id'], org.founder['@id']);
+  assert.equal(profile.mainEntity.worksFor['@id'], org['@id']);
+  assert.equal(profile.mainEntity.alternateName, 'Leo Hatton');
+  assert.equal(profile.mainEntity.image, data.origin + '/media/leo-hatton.jpg');
+  assert.equal(metadata(data).image, profile.mainEntity.image);
+  assert.match(metadata(data).title, /^Leo Hatton .*Founder/);
+  assert.match(metadata(data).description, /Leo Hatton/);
+  assert.match(main, /Leo Hatton/);
   assert.equal(metadata(data).canonical, data.origin + '/about');
 });
 
