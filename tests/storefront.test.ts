@@ -17,16 +17,16 @@ import {
 import Storefront from '../src/components/Storefront';
 import { loadPage } from '../netlify/functions/_catalogue';
 
-test('About tells the founder story and links to the shop without relying on live stock', () => {
+test('About us introduces the business and links to the shop without relying on live stock', () => {
   const data = emptyPage('/about');
   const html = renderToStaticMarkup(React.createElement(Storefront, { data }));
   const main = html.split('<main')[1].split('</main>')[0];
-  assert.match(html.split('<footer')[1], /href="\/about" aria-current="page"/);
-  assert.match(main, /<h1>Leo Aleksander Hatton<\/h1>/);
-  assert.match(main, /Founder &amp; CEO/);
-  assert.match(main, /My passion for horology began at the University of Sheffield, where I started sourcing and trading watches alongside my studies/);
-  assert.match(main, /I founded Aleksander Hatton Watches/);
-  assert.match(main, /<img class="founder-photo" src="\/media\/leo-hatton\.jpg" alt="Leo Aleksander Hatton/);
+  assert.match(html.split('<footer')[1], /href="\/about" aria-current="page">About us<\/a>/);
+  assert.match(main, /<h1>About us<\/h1>/);
+  assert.match(main, /Aleksander Hatton Watches/);
+  assert.match(main, /University of Sheffield/);
+  assert.doesNotMatch(html, /Leo (Aleksander )?Hatton|Founder &amp; CEO/);
+  assert.match(main, /<img class="founder-photo" src="\/media\/about-portrait\.webp" alt="Our founder/);
   assert.match(main, /Marketing &amp; Photography/);
   assert.match(main, /Watch Buying &amp; Sales/);
   assert.match(main, /Canon EOS R with an RF 50mm/);
@@ -47,17 +47,13 @@ test('About tells the founder story and links to the shop without relying on liv
   }
   const graph = schema(data)['@graph'];
   const org = graph.find((entry) => entry['@type'] === 'OnlineStore');
-  assert.equal(org.founder.name, 'Leo Aleksander Hatton');
-  assert.equal(org.founder.jobTitle, 'Founder & CEO');
-  const profile = graph.find((entry) => entry['@type'] === 'ProfilePage');
-  assert.equal(profile.mainEntity['@id'], org.founder['@id']);
-  assert.equal(profile.mainEntity.worksFor['@id'], org['@id']);
-  assert.equal(profile.mainEntity.alternateName, 'Leo Hatton');
-  assert.equal(profile.mainEntity.image, data.origin + '/media/leo-hatton.jpg');
-  assert.equal(metadata(data).image, profile.mainEntity.image);
-  assert.match(metadata(data).title, /^Leo Hatton .*Founder/);
-  assert.match(metadata(data).description, /Leo Hatton/);
-  assert.match(main, /Leo Hatton/);
+  const about = graph.find((entry) => entry['@type'] === 'AboutPage');
+  assert.equal(about.mainEntity['@id'], org['@id']);
+  assert(!graph.some((entry) => entry['@type'] === 'ProfilePage'));
+  assert.equal(about.primaryImageOfPage.contentUrl, data.origin + photos[0]);
+  assert.equal(metadata(data).image, about.primaryImageOfPage.contentUrl);
+  assert.equal(metadata(data).title, 'About us | Aleksander Hatton Watches');
+  assert.match(metadata(data).description, /independent UK watch dealer/);
   assert.equal(metadata(data).canonical, data.origin + '/about');
 });
 
@@ -77,7 +73,8 @@ test('the main navigation groups buying advice and aftercare under Guides', () =
       assert.match(nav, /href="\/watch-guides" aria-current="location"/);
     }
     const footer = html.split('<footer')[1];
-    assert(footer.includes(careGuide) && footer.includes('href="/about"'));
+    assert(footer.includes(careGuide));
+    assert.match(footer, /href="\/about"[^>]*>About us<\/a>/);
   }
   const index = page('/watch-guides').split('<main')[1].split('</main>')[0];
   assert.deepEqual(

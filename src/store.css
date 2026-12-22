@@ -2759,7 +2759,7 @@ details p strong {
   max-width: 1300px;
   margin-inline: auto;
 }
-.founder {
+.about-intro {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
   gap: clamp(20px, 1.9vw, 32px) clamp(36px, 6.2vw, 102px);
@@ -2779,29 +2779,27 @@ details p strong {
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
-  /* Keep the full width of the skyline and the founder's hands in the square. */
-  object-position: 50% 64%;
 }
-.founder-name {
+.about-heading {
   align-self: end;
 }
-.founder-name .kicker {
+.about-heading .kicker {
   display: flex;
   align-items: center;
   gap: 13px;
   font-size: 12px;
 }
-.founder-name .kicker::before {
+.about-heading .kicker::before {
   content: '';
   width: 38px;
   height: 1px;
   background: var(--gold);
 }
-.founder-name h1 {
+.about-heading h1 {
   font-size: clamp(34px, 4.03vw, 62px);
   margin-top: 16px;
 }
-.founder-story,
+.about-story,
 .about-work p,
 .about-guide p {
   color: #555952;
@@ -2810,13 +2808,13 @@ details p strong {
   letter-spacing: -0.014em;
   text-wrap: pretty;
 }
-.founder-story {
+.about-story {
   max-width: 57ch;
 }
-.founder-story p + p {
+.about-story p + p {
   margin-top: 1em;
 }
-.founder-story .actions {
+.about-story .actions {
   margin-top: clamp(24px, 2.3vw, 36px);
 }
 .behind-scenes {
@@ -2904,8 +2902,8 @@ details p strong {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .founder-name,
-  .founder-story {
+  .about-heading,
+  .about-story {
     animation: enter 0.55s var(--ease) both;
   }
   @media (hover: hover) {
@@ -2919,13 +2917,13 @@ details p strong {
   color: var(--amber);
 }
 @media (min-width: 761px) and (max-width: 1000px) {
-  .founder {
+  .about-intro {
     column-gap: 30px;
   }
-  .founder-story {
+  .about-story {
     line-height: 1.48;
   }
-  .founder-story .actions a {
+  .about-story .actions a {
     padding-inline: 20px;
     gap: 10px;
   }
@@ -2934,41 +2932,42 @@ details p strong {
   }
 }
 @media (max-width: 760px) {
-  .founder,
+  .about-intro,
   .about-work {
     grid-template-columns: minmax(0, 1fr);
   }
-  .founder {
+  .about-intro {
     max-width: 550px;
     margin-inline: auto;
     gap: 24px;
   }
-  .founder-name {
+  .about-heading {
     text-align: center;
   }
-  .founder-name .kicker {
+  .about-heading .kicker {
     justify-content: center;
+    font-size: clamp(10px, 3vw, 12px);
   }
-  .founder-name .kicker::after {
+  .about-heading .kicker::after {
     content: '';
     width: 38px;
     height: 1px;
     background: var(--gold);
   }
-  .founder-name h1 {
-    font-size: clamp(27px, 8.5vw, 46px);
+  .about-heading h1 {
+    font-size: clamp(36px, 10vw, 46px);
     margin-top: 10px;
   }
   .founder-photo {
     grid-area: auto;
   }
-  .founder-story {
+  .about-story {
     max-width: none;
   }
-  .founder-story .actions {
+  .about-story .actions {
     gap: 10px;
   }
-  .founder-story .actions a {
+  .about-story .actions a {
     padding: 12px 14px;
     gap: 10px;
     flex: 1 auto;

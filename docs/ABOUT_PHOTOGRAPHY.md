@@ -1,6 +1,6 @@
 # About page photography
 
-Leo supplied the portrait in `public/media/leo-hatton.jpg`. The square frame shows the full width of the original photograph, including the city skyline.
+The About us page uses `public/media/about-portrait.webp`, a square, AI-enhanced edit of the founder’s photograph. The original is preserved at `public/media/leo-hatton.jpg`.
 
 The Speedmaster in the guide banner is the licensed poster from the homepage film. See the [photography credits](https://ahwatches.com/policies/photography).
 

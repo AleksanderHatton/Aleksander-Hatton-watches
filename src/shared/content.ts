@@ -2,7 +2,7 @@
 export const founder = {
   name: 'Leo Aleksander Hatton',
   shortName: 'Leo Hatton',
-  portrait: '/media/leo-hatton.jpg',
+  portrait: '/media/about-portrait.webp',
   jobTitle: 'Founder & CEO',
 };
 

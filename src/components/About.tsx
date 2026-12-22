@@ -6,31 +6,29 @@ import { founder } from '../shared/content';
 export default function About() {
   return (
     <article className="about">
-      <header className="founder">
-        <div className="founder-name">
-          <p className="kicker">{founder.jobTitle}</p>
-          <h1>{founder.name}</h1>
+      <header className="about-intro">
+        <div className="about-heading">
+          <p className="kicker">Independent watch dealer</p>
+          <h1>About us</h1>
         </div>
         <img
           className="founder-photo"
           src={founder.portrait}
-          alt={founder.name + ' seated beside a window overlooking the city at night'}
-          width="900"
-          height="1600"
+          alt="Our founder seated beside a window overlooking the city at night"
+          width="1254"
+          height="1254"
           fetchPriority="high"
         />
-        <div className="founder-story">
+        <div className="about-story">
           <p>
-            I’m {founder.shortName}. My passion for horology began at the University of Sheffield, where I started
-            sourcing and trading watches alongside my studies. I founded Aleksander Hatton Watches to offer a
-            better way into watch collecting—bridging the gap between full retail markups and the uncertainty
-            of online auctions.
+            Aleksander Hatton Watches began at the University of Sheffield, where our founder bought and
+            sold watches alongside his studies. Today, we help people across the UK choose their first
+            pre-owned watch.
           </p>
           <p>
-            Every timepiece we offer is hand-selected, thoroughly inspected, and priced by me. Buying a 
-            watch should feel personal, not transactional. Whether you are choosing your very first piece 
-            or weighing up two references, I am here to advise on condition, fit, and long-term maintenance 
-            so you can buy with complete peace of mind.
+            We inspect and photograph each watch ourselves. If you’re wondering whether a bracelet will
+            fit your wrist or how noticeable a scratch is in daylight, just ask. We can check the watch
+            for you before you decide.
           </p>
           <div className="actions">
             <a className="primary" href="/contact">

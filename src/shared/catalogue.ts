@@ -257,12 +257,11 @@ export function metadata(data: PageData) {
     }
   }
   if (r.kind === 'about') {
-    title = founder.shortName + ' | Founder & CEO of ' + siteName;
+    title = 'About us | ' + siteName;
     description =
-      'Meet Leo Hatton, founder of Aleksander Hatton Watches. Learn how he started trading watches at the University of Sheffield and how he selects each watch.';
-    type = 'profile';
+      'Get to know Aleksander Hatton Watches, an independent UK watch dealer in Sheffield. See how we select, inspect and photograph our pre-owned watches.';
     image = origin + founder.portrait;
-    imageAlt = founder.name + ', ' + founder.jobTitle + ' of ' + siteName;
+    imageAlt = 'The founder of ' + siteName + ' overlooking the city at night';
   }
   if (r.kind === 'contact') {
     title = 'Contact Aleksander Hatton Watches | Sheffield, UK';
@@ -374,7 +373,6 @@ export function schema(data: PageData) {
   const { route: r, origin, watch: w } = data;
   const m = metadata(data);
   const organisation = origin + '/#organisation';
-  const person = origin + '/about#leo-hatton';
   const site = origin + '/#website';
   const org = {
     '@type': 'OnlineStore',
@@ -393,14 +391,13 @@ export function schema(data: PageData) {
     ...(r.kind === 'policy' && r.key === 'shipping' && { hasShippingService: ukShippingService }),
     ...(r.kind === 'policy' && r.key === 'returns' && { hasMerchantReturnPolicy: returnPolicy(origin) }),
     ...(data.business?.name && { legalName: data.business.name }),
-    ...((r.kind === 'about' || r.kind === 'home') && {
+    ...(r.kind === 'home' && {
       founder: {
         '@type': 'Person',
-        '@id': person,
+        '@id': origin + '/#founder',
         name: founder.name,
         alternateName: founder.shortName,
         jobTitle: founder.jobTitle,
-        url: origin + '/about',
         image: origin + founder.portrait,
       },
     }),
@@ -426,13 +423,9 @@ export function schema(data: PageData) {
   };
   if (r.kind === 'about') {
     graph.push({
-      '@type': 'ProfilePage',
+      '@type': 'AboutPage',
       ...page,
-      mainEntity: {
-        ...org.founder,
-        worksFor: { '@id': organisation },
-        mainEntityOfPage: { '@id': page['@id'] },
-      },
+      mainEntity: { '@id': organisation },
       primaryImageOfPage: { '@type': 'ImageObject', contentUrl: m.image },
     });
   } else if (r.kind === 'product' && w && images(w).length && w.price > 0) {

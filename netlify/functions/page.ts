@@ -19,7 +19,7 @@ export function renderDocument(template: string, data: ReturnType<typeof emptyPa
     ['property', 'og:type', meta.type],
     ['property', 'og:locale', 'en_GB'],
     ['property', 'og:site_name', 'Aleksander Hatton Watches'],
-    ['name', 'twitter:card', meta.image && meta.type !== 'profile' ? 'summary_large_image' : 'summary'],
+    ['name', 'twitter:card', meta.image && data.route.kind !== 'about' ? 'summary_large_image' : 'summary'],
     ['name', 'twitter:title', meta.title],
     ['name', 'twitter:description', meta.description],
     ['property', 'og:image', meta.image],
