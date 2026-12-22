@@ -31,7 +31,7 @@ import type { Watch } from '../types';
 import { RequestCard, RequestDialog } from './ConditionReport';
 import { fitRows, reportDate, reportRef } from '../shared/condition';
 import { caseSizeLabel, compactReference, known } from '../shared/watch-search';
-import { buyingBrands } from '../shared/content';
+import { buyingBrands, deliverySummary } from '../shared/content';
 import { Modal, Save } from './ShopShell';
 
 export function WatchCard({ watch: w, priority = false }: { watch: Watch; priority?: boolean }) {
@@ -534,6 +534,7 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
           </div>
           <RequestCard watch={w} open={() => request(true)} />
           {requesting && <RequestDialog watch={w} close={() => request(false)} />}
+          {!sold && <p className="delivery-note">{deliverySummary}</p>}
           <div className="policy-links">
             <a href="/policies/shipping">Delivery</a>
             <a href="/policies/returns">Returns</a>

@@ -186,3 +186,26 @@ test('brand archive has real links and a sold watch points to a matching replace
   assert.match(metadata(sold).description, /has sold/);
   assert.equal(feedItems([old], DEFAULT_ORIGIN), '');
 });
+
+test('UK delivery is consistent in the listing, delivery policy, structured data and Merchant Center', () => {
+  const data = page();
+  for (const d of [data, emptyPage('/policies/shipping')]) {
+    const html = renderDocument(template, d).split('<main')[1].split('</main>')[0];
+    assert.match(html, /Free UK delivery\. We dispatch in 0–2 working days\. Allow another 1–3 working days for delivery\./);
+  }
+  const product = schema(data)['@graph'].find(n => n['@type'] === 'Product');
+  const delivery = product.offers.shippingDetails;
+  assert.equal(delivery.shippingDestination.addressCountry, 'GB');
+  assert.equal(delivery.shippingRate.value, 0);
+  assert.equal(delivery.shippingRate.currency, 'GBP');
+  const { handlingTime, transitTime } = delivery.deliveryTime;
+  assert.deepEqual([handlingTime.minValue, handlingTime.maxValue, handlingTime.unitCode], [0, 2, 'DAY']);
+  assert.deepEqual([transitTime.minValue, transitTime.maxValue, transitTime.unitCode], [1, 3, 'DAY']);
+  const feed = new XMLParser().parse(feedItems([row], DEFAULT_ORIGIN)).item;
+  assert.equal(feed['g:price'], '425.00 GBP');
+  assert.deepEqual(feed['g:shipping'], {
+    'g:country': 'GB', 'g:price': '0.00 GBP',
+    'g:min_handling_time': 0, 'g:max_handling_time': 2,
+    'g:min_transit_time': 1, 'g:max_transit_time': 3,
+  });
+});

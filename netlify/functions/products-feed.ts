@@ -3,8 +3,19 @@ import { identity, images, watchUrl, xml } from '../../src/shared/catalogue';
 import { caseSizeLabel, feedTitle, known } from '../../src/shared/watch-search';
 import { toWatch } from './_shared';
 import { publicPhotos } from './lib/photos';
+import { ukDelivery } from '../../src/shared/content';
 
 const field = (key: string, value: unknown) => '<g:' + key + '>' + xml(value) + '</g:' + key + '>';
+const shipping = [
+  '<g:shipping>',
+  field('country', ukDelivery.country),
+  field('price', ukDelivery.price.toFixed(2) + ' ' + ukDelivery.currency),
+  field('min_handling_time', ukDelivery.dispatch.min),
+  field('max_handling_time', ukDelivery.dispatch.max),
+  field('min_transit_time', ukDelivery.transit.min),
+  field('max_transit_time', ukDelivery.transit.max),
+  '</g:shipping>',
+].join('');
 function detail(name: string, value?: string) {
   if (!known(value)) return '';
   return (
@@ -43,6 +54,7 @@ export function feedItems(rows: any[], base: string) {
         field('price', w.price.toFixed(2) + ' GBP'),
         field('availability', w.status === 'Available' ? 'in_stock' : 'out_of_stock'),
         field('condition', 'used'),
+        shipping,
         field('brand', w.brand),
         field('google_product_category', 201),
         field('product_type', 'Pre-owned watches > ' + w.brand + ' > ' + w.model),

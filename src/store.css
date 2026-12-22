@@ -1452,6 +1452,12 @@ summary {
   color: var(--quiet);
   margin-bottom: 4px;
 }
+.delivery-note {
+  margin-top: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--quiet);
+}
 .policy-links {
   font-size: 14px;
   justify-content: center;

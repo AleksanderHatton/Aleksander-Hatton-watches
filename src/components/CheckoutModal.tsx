@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { money } from '../shared/catalogue';
+import { deliverySummary } from '../shared/content';
 import { Watch } from '../types';
 import { Modal } from './ShopShell';
 import { apiFetch } from '../lib/api';
@@ -102,6 +103,7 @@ export default function CheckoutModal({ watch, isOpen, onClose, onSuccess }: Che
       </div>
       <form onSubmit={handleSubmit} className="fields">
         <h2>Delivery details</h2>
+        <p className="hint full">{deliverySummary}</p>
         <label className="full">
           Full name
           <input

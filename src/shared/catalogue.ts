@@ -1,5 +1,5 @@
 import type { Watch } from '../types';
-import { buyingBrands, founder, guides, policies } from './content';
+import { buyingBrands, deliverySummary, founder, guides, policies, ukDelivery } from './content';
 import { caseSizeLabel, compactReference, identity, known, listingCopy } from './watch-search';
 import { CONTACT_EMAIL, CONTACT_PHONE_INTERNATIONAL } from '../lib/contact';
 export { identity, money } from './watch-search';
@@ -170,8 +170,7 @@ const guideCopy: Record<string, [string, string]> = {
   ],
 };
 const policyDescriptions: Record<string, string> = {
-  shipping:
-    'Check delivery arrangements for UK watch orders and how to contact us about a delivery date, an overseas enquiry or a parcel in transit.',
+  shipping: deliverySummary,
   returns:
     'How to tell us about a cancellation, return a watch bought online and request a refund from Aleksander Hatton Watches.',
   warranty:
@@ -289,6 +288,9 @@ export function metadata(data: PageData) {
   return { title, description, canonical, noindex, image, imageAlt, type };
 }
 
+const days = ({ min, max }: { min: number; max: number }) => ({
+  '@type': 'QuantitativeValue', minValue: min, maxValue: max, unitCode: 'DAY',
+});
 function watchSchema(w: Watch, url: string, seller: string, origin: string) {
   const reference = known(w.reference);
   const short = compactReference(reference);
@@ -330,6 +332,16 @@ function watchSchema(w: Watch, url: string, seller: string, origin: string) {
         'https://schema.org/' +
         (w.status === 'Available' ? 'InStock' : w.status === 'Reserved' ? 'OutOfStock' : 'SoldOut'),
       seller: { '@id': seller },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: { '@type': 'DefinedRegion', addressCountry: ukDelivery.country },
+        shippingRate: { '@type': 'MonetaryAmount', value: ukDelivery.price, currency: ukDelivery.currency },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: days(ukDelivery.dispatch),
+          transitTime: days(ukDelivery.transit),
+        },
+      },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         applicableCountry: 'GB',

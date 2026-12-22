@@ -59,7 +59,7 @@ Checkout now reserves the individual watch atomically and creates a 30-minute pa
 
 A Netlify scheduled function, `reconcile-checkouts`, checks older pending orders every 15 minutes. It can recover a paid order, release an expired session or investigate a missing session through Stripe. It never releases a completed/unpaid session just because time has passed. A recovered payment creates an admin notification to contact the customer and check shipping details. Review Netlify function logs and dashboard notifications for unresolved conflicts. Payment emails are best effort; the saved order is the source of truth.
 
-Checkout collects a UK shipping address through Stripe. Confirm your actual delivery charges and timings before launch. The code adds no new shipping charge, tax registration or warranty term. Your Merchant Center shipping settings must match checkout. Free delivery should only be configured if that is your intended offer.
+UK delivery is free. We dispatch in 0–2 working days and allow another 1–3 working days for delivery. The product page, checkout, delivery page, structured data and Google product feed use the terms in `src/shared/content.ts`. Keep Merchant Center and the amount charged at checkout consistent with these terms.
 
 ## 4. Search Console
 

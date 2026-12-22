@@ -6,6 +6,18 @@ export const founder = {
   jobTitle: 'Founder & CEO',
 };
 
+// One source for the customer-facing terms, product markup and Merchant Center feed.
+export const ukDelivery = {
+  country: 'GB',
+  currency: 'GBP',
+  price: 0,
+  dispatch: { min: 0, max: 2 },
+  transit: { min: 1, max: 3 },
+} as const;
+export const deliverySummary =
+  `Free UK delivery. We dispatch in ${ukDelivery.dispatch.min}–${ukDelivery.dispatch.max} working days. ` +
+  `Allow another ${ukDelivery.transit.min}–${ukDelivery.transit.max} working days for delivery.`;
+
 export const buyingBrands: Record<string, { name: string; models: string; detail: string }> = {
   'tag-heuer': {
     name: 'TAG Heuer',
@@ -141,7 +153,8 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
   shipping: {
     title: 'Delivery',
     paragraphs: [
-      'Delivery arrangements and any charges are confirmed before payment. Contact us if you need a particular arrival date or delivery outside the United Kingdom. Do not send a watch to us until we have agreed how it will be received.',
+      deliverySummary,
+      'Contact us if you need a particular arrival date or delivery outside the United Kingdom. Do not send a watch to us until we have agreed how it will be received.',
       'We will provide dispatch information for your order. Please ensure your delivery details are correct and contact us promptly about any delivery problem.',
     ],
   },
