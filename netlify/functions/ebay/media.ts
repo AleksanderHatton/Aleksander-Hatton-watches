@@ -11,16 +11,21 @@ type VideoState = {
 };
 const videoId = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(value);
 const pathValid = (path: string) => /^clips\/[a-f0-9-]{36}\.mp4$/.test(path);
-const mediaRoot = () => config().api + '/commerce/media/v1/video';
-function mediaProblem(status: number) {
+// Media uses its own production host and beta-version path (not the Trading/OAuth host).
+function mediaRoot() {
+  config(); // Keep production operations disabled in deploy previews.
+  if (environment() !== 'production') throw new HttpError(400, 'eBay video upload is only supported in production.');
+  return 'https://apim.ebay.com/commerce/media/v1_beta/video';
+}
+function mediaProblem(status: number, operation: string) {
   if (status === 401 || status === 403) return new HttpError(403, 'eBay video access needs authorisation. Reconnect your seller account.');
-  return new HttpError(502, 'eBay video API returned HTTP ' + status + '.');
+  return new HttpError(502, 'eBay video API (' + operation + ') returned HTTP ' + status + '.');
 }
 export async function createVideo(token: string, title: string, size: number) {
   const r = await fetch(mediaRoot(), { method: 'POST', signal: AbortSignal.timeout(30000),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: title.slice(0, 80), size, classification: ['ITEM'] }) });
-  if (r.status !== 201) throw mediaProblem(r.status);
+  if (r.status !== 201) throw mediaProblem(r.status, 'create');
   const loc = r.headers.get('Location') || '';
   const id = loc.split('?')[0].replace(/\/$/, '').split('/').pop();
   if (!videoId(id)) throw new HttpError(502, 'eBay did not return a video ID.');
@@ -29,7 +34,7 @@ export async function createVideo(token: string, title: string, size: number) {
 export async function getVideo(token: string, id: string) {
   if (!videoId(id)) throw new HttpError(400, 'Invalid eBay video ID.');
   const r = await fetch(mediaRoot() + '/' + id, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw mediaProblem(r.status);
+  if (!r.ok) throw mediaProblem(r.status, 'status check');
   return await r.json();
 }
 export async function uploadVideo(token: string, id: string, clip: Blob) {
@@ -45,7 +50,7 @@ export async function uploadVideo(token: string, id: string, clip: Blob) {
     const range = (r.headers.get('Content-Range') || '').match(/^bytes (\d+)-(\d+)\/(\d+)$/);
     const start = range ? Number(range[1]) : 0;
     if (range && start > offset && Number(range[2]) === clip.size - 1 && Number(range[3]) === clip.size) { offset = start; continue; }
-    throw mediaProblem(r.status);
+    throw mediaProblem(r.status, 'upload');
   }
   throw new HttpError(502, 'The eBay video upload was interrupted.');
 }

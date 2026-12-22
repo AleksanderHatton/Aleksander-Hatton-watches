@@ -8,7 +8,7 @@ process.env.EBAY_CLIENT_ID = 'synthetic-client';
 process.env.EBAY_CLIENT_SECRET = 'synthetic-secret';
 process.env.EBAY_RUNAME = 'synthetic-runame';
 process.env.EBAY_TOKEN_ENCRYPTION_KEY = 'a'.repeat(64);
-process.env.EBAY_ENVIRONMENT = 'sandbox';
+process.env.EBAY_ENVIRONMENT = 'production';
 
 test('report is factual, escaped, omits empty observations and URLs, and never consumes a gallery photo', () => {
   const block = reportBlock({ maxWrist: '190', pressureTest: 'Not tested', summary: '<scratch> https://example.com', rate: '-5' });
@@ -54,7 +54,7 @@ test('Media API submits exact metadata and binary then checks status, with mock 
       assert.equal(new Headers(init?.headers).get('Authorization'),'Bearer fake-token');
       if (path.endsWith('/video')) {
         assert.deepEqual(JSON.parse(String(init?.body)),{title:'Watch condition',size:4,classification:['ITEM']});
-        return new Response(null,{status:201,headers:{Location:'https://api.sandbox.ebay.com/commerce/media/v1/video/video1234'}});
+        return new Response(null,{status:201,headers:{Location:'https://apim.ebay.com/commerce/media/v1_beta/video/video1234'}});
       }
       if (path.endsWith('/upload')) {
         assert.equal(new Headers(init?.headers).get('Content-Length'),'4');
@@ -68,6 +68,20 @@ test('Media API submits exact metadata and binary then checks status, with mock 
     assert.equal(id,'video1234');
     await uploadVideo('fake-token',id,clip);
     assert.equal((await getVideo('fake-token',id)).status,'LIVE');
-    assert.equal(calls.length,3);
+    assert.deepEqual(calls, [
+      'https://apim.ebay.com/commerce/media/v1_beta/video',
+      'https://apim.ebay.com/commerce/media/v1_beta/video/video1234/upload',
+      'https://apim.ebay.com/commerce/media/v1_beta/video/video1234',
+    ]);
   } finally { globalThis.fetch = initial; }
+});
+
+test('sandbox mode never sends video requests to production', async () => {
+  const initial = globalThis.fetch;
+  const env = process.env.EBAY_ENVIRONMENT;
+  process.env.EBAY_ENVIRONMENT = 'sandbox';
+  try {
+    globalThis.fetch = async () => { throw new Error('No request expected'); };
+    await assert.rejects(createVideo('fake-token','Watch condition',4), /only supported in production/);
+  } finally { globalThis.fetch = initial; process.env.EBAY_ENVIRONMENT = env; }
 });
