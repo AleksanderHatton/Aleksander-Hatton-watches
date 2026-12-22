@@ -46,7 +46,7 @@ test('About tells the founder story and links to the shop without relying on liv
     assert.notEqual(routeFor(url).kind, 'notfound');
   }
   const graph = schema(data)['@graph'];
-  const org = graph.find((entry) => entry['@type'] === 'Organization');
+  const org = graph.find((entry) => entry['@type'] === 'OnlineStore');
   assert.equal(org.founder.name, 'Leo Aleksander Hatton');
   assert.equal(org.founder.jobTitle, 'Founder & CEO');
   const profile = graph.find((entry) => entry['@type'] === 'ProfilePage');

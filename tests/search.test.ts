@@ -91,6 +91,25 @@ test('same facts drive search preview, public page, watch identifiers and produc
   assert.match(feedItems([{ ...row, mpn: 'M-123' }], DEFAULT_ORIGIN), /<g:mpn>M-123/);
 });
 
+test('online store policies match the individual watch and do not imply a showroom', () => {
+  const retailer = (path: string) => schema(emptyPage(path))['@graph'].find(n => n['@type'] === 'OnlineStore');
+  const store = retailer('/');
+  assert.equal(store.image, DEFAULT_ORIGIN + '/brand/ahw.svg');
+  assert.equal(store.contactPoint.url, DEFAULT_ORIGIN + '/contact');
+  assert(!('address' in store || 'openingHours' in store));
+  const offer = schema(page())['@graph'].find(n => n['@type'] === 'Product').offers;
+  assert.equal(offer.seller['@id'], store['@id']);
+  const service = retailer('/policies/shipping').hasShippingService;
+  const terms = service.shippingConditions;
+  const delivery = offer.shippingDetails;
+  assert.deepEqual(terms.shippingDestination, delivery.shippingDestination);
+  assert.deepEqual(terms.shippingRate, delivery.shippingRate);
+  assert.deepEqual(service.handlingTime.duration, delivery.deliveryTime.handlingTime);
+  assert.deepEqual(terms.transitTime.duration, delivery.deliveryTime.transitTime);
+  assert.deepEqual(retailer('/policies/returns').hasMerchantReturnPolicy, offer.hasMerchantReturnPolicy);
+  assert(!('hasShippingService' in store || 'hasMerchantReturnPolicy' in store));
+});
+
 test('reference handling preserves exact punctuation and does not invent missing data', () => {
   assert.equal(identity({ ...w, model: 'Example Diver a1.234.5' }), 'Example Diver A1.234.5');
   assert.equal(identity({ ...w, reference: '781', model: 'Classic 7810' }), 'Example Classic 7810 781');

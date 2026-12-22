@@ -291,6 +291,30 @@ export function metadata(data: PageData) {
 const days = ({ min, max }: { min: number; max: number }) => ({
   '@type': 'QuantitativeValue', minValue: min, maxValue: max, unitCode: 'DAY',
 });
+const deliveryTerms = {
+  shippingDestination: { '@type': 'DefinedRegion', addressCountry: ukDelivery.country },
+  shippingRate: { '@type': 'MonetaryAmount', value: ukDelivery.price, currency: ukDelivery.currency },
+};
+const ukShippingService = {
+  '@type': 'ShippingService',
+  name: 'Free UK delivery',
+  description: deliverySummary,
+  fulfillmentType: 'https://schema.org/FulfillmentTypeDelivery',
+  handlingTime: { '@type': 'ServicePeriod', duration: days(ukDelivery.dispatch) },
+  shippingConditions: {
+    '@type': 'ShippingConditions',
+    ...deliveryTerms,
+    transitTime: { '@type': 'ServicePeriod', duration: days(ukDelivery.transit) },
+  },
+};
+const returnPolicy = (origin: string) => ({
+  '@type': 'MerchantReturnPolicy',
+  applicableCountry: 'GB',
+  returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  merchantReturnDays: 14,
+  merchantReturnLink: origin + '/policies/returns',
+});
+
 function watchSchema(w: Watch, url: string, seller: string, origin: string) {
   const reference = known(w.reference);
   const short = compactReference(reference);
@@ -334,21 +358,14 @@ function watchSchema(w: Watch, url: string, seller: string, origin: string) {
       seller: { '@id': seller },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: ukDelivery.country },
-        shippingRate: { '@type': 'MonetaryAmount', value: ukDelivery.price, currency: ukDelivery.currency },
+        ...deliveryTerms,
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',
           handlingTime: days(ukDelivery.dispatch),
           transitTime: days(ukDelivery.transit),
         },
       },
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'GB',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 14,
-        merchantReturnLink: origin + '/policies/returns',
-      },
+      hasMerchantReturnPolicy: returnPolicy(origin),
     },
   };
 }
@@ -360,13 +377,21 @@ export function schema(data: PageData) {
   const person = origin + '/about#leo-hatton';
   const site = origin + '/#website';
   const org = {
-    '@type': 'Organization',
+    '@type': 'OnlineStore',
     '@id': organisation,
     name: siteName,
     url: origin + '/',
     logo: origin + '/favicon.png',
-    telephone: CONTACT_PHONE_INTERNATIONAL,
-    email: CONTACT_EMAIL,
+    image: origin + '/brand/ahw.svg',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      url: origin + '/contact',
+      telephone: CONTACT_PHONE_INTERNATIONAL,
+      email: CONTACT_EMAIL,
+    },
+    ...(r.kind === 'policy' && r.key === 'shipping' && { hasShippingService: ukShippingService }),
+    ...(r.kind === 'policy' && r.key === 'returns' && { hasMerchantReturnPolicy: returnPolicy(origin) }),
     ...(data.business?.name && { legalName: data.business.name }),
     ...((r.kind === 'about' || r.kind === 'home') && {
       founder: {
