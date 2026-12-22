@@ -26,7 +26,7 @@ test('About us introduces the business and links to the shop without relying on 
   assert.match(main, /Aleksander Hatton Watches/);
   assert.match(main, /University of Sheffield/);
   assert.doesNotMatch(html, /Leo (Aleksander )?Hatton|Founder &amp; CEO/);
-  assert.match(main, /<img class="founder-photo" src="\/media\/about-portrait\.webp" alt="Our founder/);
+  assert.match(main, /<img class="founder-photo" src="\/media\/leo-hatton\.jpg" alt="Our founder/);
   assert.match(main, /Marketing &amp; Photography/);
   assert.match(main, /Watch Buying &amp; Sales/);
   assert.match(main, /Canon EOS R with an RF 50mm/);

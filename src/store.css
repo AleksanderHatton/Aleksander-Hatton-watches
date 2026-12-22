@@ -2779,6 +2779,8 @@ details p strong {
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
+  /* Keep the full width of the skyline and the founder's hands in the square. */
+  object-position: 50% 64%;
 }
 .about-heading {
   align-self: end;

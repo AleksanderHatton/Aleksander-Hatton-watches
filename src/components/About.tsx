@@ -15,8 +15,8 @@ export default function About() {
           className="founder-photo"
           src={founder.portrait}
           alt="Our founder seated beside a window overlooking the city at night"
-          width="1254"
-          height="1254"
+          width="900"
+          height="1600"
           fetchPriority="high"
         />
         <div className="about-story">
