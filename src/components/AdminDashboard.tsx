@@ -7,7 +7,7 @@ import { Watch, ValuationRequest, Order, ContactSubmission } from '../types';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_WATCH_IMAGE, getWatchCoverImage } from '../lib/images';
 import { migrateDataImage, uploadImageFile } from '../lib/uploads';
-import { ReportEditor, ReportRequests, uploadClip } from './ReportEditor';
+import { ReportEditor, ReportRequests, uploadClip, EbayVideoUpgrade, type SelectedClip } from './ReportEditor';
 import { reportUrl, type ConditionDetails } from '../shared/condition';
 import { MAX_STOCK_IMAGES, WATCH_CONDITIONS } from '../shared/watch-options';
 import { known, listingCopy } from '../shared/watch-search';
@@ -53,7 +53,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [editingId, setEditingId] = useState('');
   const [report, setReport] = useState<ConditionDetails>({});
   const [videoPath, setVideoPath] = useState('');
-  const [clip, setClip] = useState<File | null>(null);
+  const [clip, setClip] = useState<SelectedClip | null>(null);
   const [pendingClip, setPendingClip] = useState(false);
   const [clipProgress, setClipProgress] = useState<number | null>(null);
   const [stockForm, setStockForm] = useState({
@@ -322,7 +322,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       let savedPath = videoPath;
       if (clip) {
         setClipProgress(0);
-        savedPath = await uploadClip(clip, setClipProgress);
+        savedPath = await uploadClip(clip, Boolean(ebayForm.enabled), setClipProgress);
         setVideoPath(savedPath);
         setClip(null);
         setClipProgress(null);
@@ -946,6 +946,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                           {link.media_report_hash && <p>Condition report: synced to eBay description</p>}
                           {link.media_report_error && <p role="status" className="text-amber-900">{link.media_report_error}</p>}
                           {watch.videoPath && link.enabled && <p>Condition video: {({ live: 'live on eBay', processing: 'awaiting eBay approval', queued: 'queued', reconnect: 'reconnect eBay', incompatible: 'replace incompatible clip', rejected: 'rejected by eBay', review: 'needs review', retry: 'retry scheduled' } as Record<string, string>)[link.media_video?.status || ''] || 'waiting to sync'}</p>}
+                          {watch.videoPath && link.enabled && link.state === 'live' && link.media_video?.status === 'live' &&
+                            <EbayVideoUpgrade key={watch.videoPath} watchId={watch.id} path={watch.videoPath} refresh={refreshEbay} />}
                           {link.media_video?.error && <p role="status" className="text-amber-900">{link.media_video.error}</p>}
                           {link.last_error && <p role="status" className="text-red-800 whitespace-pre-wrap">{link.last_error}</p>}
                           {link.warnings?.map((warning, i) => <p key={i} className="text-amber-900">{warning}</p>)}

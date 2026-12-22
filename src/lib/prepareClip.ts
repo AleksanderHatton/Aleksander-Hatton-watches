@@ -15,7 +15,12 @@ import {
 } from 'mediabunny';
 import { needsCompression, storedClipLimit } from '../shared/condition';
 
-const targetBytes = storedClipLimit * 0.94; // Allow for the container and variable bitrate.
+import { ebayLimit } from '../shared/ebayVideo';
+
+// Reserve space for the MP4 container and encoder overshoot.
+export function targetBitrate(duration: number, limit: number) {
+  return Math.min(40e6, Math.floor((limit * 0.94 * 8) / duration));
+}
 const unsupported =
   'This browser couldn’t prepare a silent copy. Try a recent version of Chrome or Safari, or export a silent H.264 MP4 up to 1080p and under 50 MB.';
 
@@ -76,9 +81,13 @@ export async function prepareClip(
   file: File,
   signal: AbortSignal,
   progress: (percent: number, retry: boolean) => void,
+  destination: 'web' | 'ebay' = 'web',
 ) {
   signal.throwIfAborted();
-  const large = needsCompression(file);
+  needsCompression(file); // Validate the original, including the 350 MB source limit.
+  const limit = destination === 'ebay' ? ebayLimit : storedClipLimit;
+  const targetBytes = limit * 0.94;
+  const large = file.size > limit;
   const input = new Input({ source: new BlobSource(file), formats: [MP4, QTFF, WEBM] });
   try {
     const video = await input.getPrimaryVideoTrack();
@@ -97,7 +106,7 @@ export async function prepareClip(
       if (!audio.length && container === MP4 && file.type === 'video/mp4') return { file, compressed: false };
       const format = new Mp4OutputFormat({ fastStart: 'in-memory' });
       const buffer = await exportWithoutAudio(input, video, format, signal, (p) => progress(p, false));
-      if (buffer?.byteLength && buffer.byteLength <= storedClipLimit) {
+      if (buffer?.byteLength && buffer.byteLength <= limit) {
         const name = file.name.replace(/\.[^.]+$/, '') + '-silent' + format.fileExtension;
         return { file: new File([buffer], name, { type: format.mimeType }), compressed: false };
       }
@@ -106,7 +115,7 @@ export async function prepareClip(
     if (!(await video.canDecode())) throw new Error(unsupported);
     const duration = await video.computeDuration();
     if (!Number.isFinite(duration) || duration <= 0) throw new Error(unsupported);
-    let bitrate = Math.min(40e6, Math.floor((targetBytes * 8) / duration));
+    let bitrate = targetBitrate(duration, limit);
     let oversized = false;
     // eBay requires H.264 MP4 at up to 1080p.
     for (let attempt = 0; attempt < 2 && bitrate >= 100000; attempt++) {
@@ -125,7 +134,7 @@ export async function prepareClip(
           },
         );
         if (!buffer?.byteLength) break;
-        if (buffer.byteLength <= storedClipLimit) {
+        if (buffer.byteLength <= limit) {
           const name = file.name.replace(/\.[^.]+$/, '') + '-silent' + format.fileExtension;
           return { file: new File([buffer], name, { type: format.mimeType }), compressed: true };
         }
@@ -134,7 +143,7 @@ export async function prepareClip(
         bitrate = Math.floor(((bitrate * targetBytes) / buffer.byteLength) * 0.9);
     }
     if (oversized || bitrate < 100000)
-      throw new Error('This clip is too long to fit in 50 MB. Try a shorter clip.');
+      throw new Error('This clip is too long to fit in ' + (destination === 'ebay' ? '150' : '50') + ' MB. Try a shorter clip.');
     throw new Error(unsupported);
   } finally {
     input.dispose();

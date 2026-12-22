@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BlobSource, Input, MP4 } from 'mediabunny';
+import { clipKey } from '../../../src/shared/ebayVideo';
+import { stagedVideo, readParts, discardParts, expireParts, type Transfer } from './staging';
 import { HttpError } from '../_shared';
 import { accessToken, config, environment, list, readRemote, trading, xml } from './client';
 import { acquire, checked, release } from './sync';
@@ -8,6 +10,7 @@ import { mergeReport, reportBlock, reportHash, watchReport } from './report';
 type VideoState = {
   path?: string; id?: string; attachedId?: string; status?: string;
   error?: string; retryAt?: number; failures?: number;
+  transfer?: Transfer; uploadBytes?: number;
 };
 const videoId = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(value);
 const pathValid = (path: string) => /^clips\/[a-f0-9-]{36}\.mp4$/.test(path);
@@ -57,10 +60,13 @@ export async function uploadVideo(token: string, id: string, clip: Blob) {
 export const videoCompatible = (format: string, codec: string | null, width: number, height: number) =>
   format === 'mp4' && codec === 'avc' && Number.isFinite(width) && Number.isFinite(height) &&
   Math.max(width,height) <= 1920 && Math.min(width,height) <= 1080 && Math.min(width,height) > 0;
-async function downloadClip(db: any, path: string) {
+async function downloadClip(db: any, path: string, transfer?: Transfer) {
   if (!pathValid(path)) throw new HttpError(400, 'Replace this clip with a silent H.264 MP4 (up to 1080p).');
-  const { data, error } = await db.storage.from('condition-videos').download(path);
-  if (error || !data || data.size <= 0 || data.size > 50 * 1024 * 1024) throw new HttpError(502, 'The condition clip could not be downloaded from storage.');
+  const { data, error } = transfer
+    ? { data: await readParts(db, transfer), error: null }
+    : await db.storage.from('condition-videos').download(path);
+  if (error || !data || data.size <= 0 || data.size > (transfer?.size || 50 * 1024 * 1024))
+    throw new HttpError(502, 'The condition clip could not be downloaded from storage.');
   const input = new Input({ source: new BlobSource(data), formats: [MP4] });
   try {
     const track = await input.getPrimaryVideoTrack();
@@ -127,17 +133,31 @@ async function syncVideo(db: any, row: any, report: any, auth: any, write: (patc
     if (!pathValid(path)) { await update({ status: 'incompatible', error: 'Replace with a silent H.264 MP4 up to 1080p.' }); return; }
     let clip: Blob | undefined;
     if (!state.id) {
-      clip = await downloadClip(db, path);
+      // A manually requested upgrade already specifies its own transfer.
+      // New stock uses the UUID of the web copy. Never transcode the web file again.
+      const key = clipKey(path);
+      if (!state.transfer && key) {
+        const transfer = await stagedVideo(db, key);
+        if (transfer) await update({ transfer });
+      }
+      clip = await downloadClip(db, path, state.transfer);
       const id = await createVideo(auth.token, 'Condition video — ' + String(row.title || 'watch'), clip.size);
-      await update({ id, status: 'queued', error: '' }); // Save ID before transferring bytes.
+      await update({ id, uploadBytes: clip.size, status: 'queued', error: '' }); // Save ID before transferring bytes.
     }
     const id = state.id!;
     const remote = await getVideo(auth.token, id);
     if (remote.status === 'PENDING_UPLOAD') {
-      clip ||= await downloadClip(db, path);
+      clip ||= await downloadClip(db, path, state.transfer);
+      if (state.uploadBytes && clip.size !== state.uploadBytes)
+        throw new HttpError(409, 'The video size changed during upload.');
       await uploadVideo(auth.token, id, clip);
       await update({ status: 'processing', error: '', failures: 0, retryAt: Date.now() + 120000 });
       return;
+    }
+    // Keep the bytes until eBay confirms receipt, including after a lost response.
+    if (state.transfer && ['PROCESSING', 'LIVE', 'BLOCKED', 'PROCESSING_FAILED'].includes(remote.status)) {
+      await discardParts(db, state.transfer);
+      await update({ transfer: undefined });
     }
     if (remote.status === 'PROCESSING') {
       await update({ status: 'processing', error: '', failures: 0, retryAt: Date.now() + 120000 });
@@ -172,6 +192,7 @@ async function syncVideo(db: any, row: any, report: any, auth: any, write: (patc
   }
 }
 export async function runMediaSync(db: any) {
+  if (process.env.CONTEXT === 'production' && environment() === 'production' && new Date().getUTCMinutes() < 3) await expireParts(db, Date.now());
   const settings = await checked(db.from('ebay_settings').select('enabled').eq('id', 1).single());
   if (!settings.enabled) return;
   const rows = await checked(db.from('ebay_listings').select('watch_id,item_id,title,media_report_hash,media_report_retry,media_video,media_lock_until')

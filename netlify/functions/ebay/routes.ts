@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { stagedVideo } from './staging';
+import { clipKey, validKey } from '../../../src/shared/ebayVideo';
 import { checkRateLimit, HttpError, json, requireBody } from '../_shared';
 import { accessToken, config, decrypt, encrypt, environment, equal, exchangeToken, hash, readRemote, sellerScopes, trading, xml } from './client';
 import { checked, linkInput, missingSetup, requirePublishingSettings, saveLink, syncWatch, verifyWatch } from './sync';
@@ -82,6 +84,29 @@ export async function ebayRoutes(event: any, route: string[], db: any, requester
   }
   if (action === 'listings' && watchId && method === 'POST') {
     checkRateLimit(event, 'ebay-action', 20);
+    if (operation === 'video') {
+      config();
+      const { key, size, path } = requireBody(event);
+      if (environment() !== 'production' || typeof key !== 'string' || !validKey(key) ||
+          typeof path !== 'string' || !clipKey(path) || !Number.isSafeInteger(size))
+        throw new HttpError(400, 'Invalid eBay video upload.');
+      const transfer = await stagedVideo(db, key, size);
+      const report = await checked(db.from('watch_condition_reports').select('video_path').eq('watch_id', watchId).single());
+      const listing = await checked(db.from('ebay_listings').select('item_id,media_video').eq('watch_id', watchId).single());
+      const current = listing.media_video;
+      if (!transfer || !listing.item_id || report.video_path !== path || current?.path !== path ||
+          current?.status !== 'live' || !current?.attachedId || current.attachedId !== current.id)
+        throw new HttpError(409, 'Refresh the watch and check the live eBay video before replacing it.');
+      // Compare-and-set the media job only. Do not touch the website report or stock.
+      const rows = await checked(db.from('ebay_listings')
+        .update({ media_video: { path, transfer, attachedId: current.attachedId, status: 'queued' } })
+        .eq('watch_id', watchId).eq('item_id', listing.item_id).eq('enabled', true)
+        .eq('environment', environment()).eq('state', 'live').eq('needs_revision', false)
+        .eq('media_video->>status', 'live').eq('media_video->>attachedId', current.attachedId)
+        .or('media_lock_until.is.null,media_lock_until.lt.' + new Date().toISOString()).select('watch_id'));
+      if (!rows.length) throw new HttpError(409, 'This listing is busy or has changed. Refresh and try again.');
+      return json(200, { ok: true });
+    }
     if (operation === 'verify') return json(200, await verifyWatch(db, watchId));
     if (operation === 'sync') { await syncWatch(db, watchId); return json(200, { ok: true }); }
     if (!operation) { const body = requireBody(event); linkInput(body); await saveLink(db, watchId, body); return json(200, { ok: true }); }

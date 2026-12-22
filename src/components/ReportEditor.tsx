@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileText, Film, X } from 'lucide-react';
+import { videoParts } from '../shared/ebayVideo';
 import { apiFetch } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import {
@@ -16,13 +17,10 @@ import {
 
 // Send directly to the private Storage bucket in resumable chunks. Never proxy
 // a large video through a Netlify Function or add it to the photo gallery.
-export async function uploadClip(file: File, progress: (n: number) => void) {
-  if (needsCompression(file)) throw new Error('Use the smaller copy before uploading.');
+async function transfer(file: Blob, path: string, progress: (n: number) => void) {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new Error('Sign in again to upload a video.');
   const { Upload } = await import('tus-js-client');
-  const ext = videoTypes[file.type as keyof typeof videoTypes];
-  const path = 'clips/' + crypto.randomUUID() + '.' + ext;
   const host = new URL(import.meta.env.VITE_SUPABASE_URL).origin.replace(
     '.supabase.co',
     '.storage.supabase.co',
@@ -45,12 +43,93 @@ export async function uploadClip(file: File, progress: (n: number) => void) {
   });
 }
 
+// Retain the selected camera file locally until save, even if the dealer
+// enables eBay after accepting the website preview.
+export type SelectedClip = { web: File; original?: File };
+
+async function stageForEbay(file: File, key: string, progress: (n: number) => void) {
+  for (const { path, start, end } of videoParts(key, file.size)) {
+    await transfer(file.slice(start, end, 'video/mp4'), path, (p) =>
+      progress(Math.floor((100 * start + p * (end - start)) / file.size)));
+  }
+}
+
+export async function uploadClip(clip: SelectedClip, ebay: boolean, progress: (n: number) => void) {
+  const file = clip.web;
+  if (needsCompression(file)) throw new Error('Use the smaller copy before uploading.');
+  const key = crypto.randomUUID();
+  const path = 'clips/' + key + '.' + videoTypes[file.type as keyof typeof videoTypes];
+  if (ebay && clip.original) {
+    const { prepareClip } = await import('../lib/prepareClip');
+    const master = await prepareClip(clip.original, new AbortController().signal, p => progress(Math.floor(p * 0.4)), 'ebay');
+    if (!master.compressed || master.file.size > file.size) {
+      await stageForEbay(master.file, key, p => progress(40 + Math.floor(p / 2)));
+    }
+    return transfer(file, path, p => progress(90 + Math.floor(p / 10)));
+  }
+  return transfer(file, path, progress);
+}
+
+// A video-only revision does not submit the stock form or replace the web clip.
+export function EbayVideoUpgrade({ watchId, path, refresh }: {
+  watchId: string; path: string; refresh: () => Promise<void>;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState('');
+  useEffect(() => {
+    if (!file) { setPreview(''); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const upload = async () => {
+    if (!file || busy) return;
+    setBusy(true);
+    try {
+      const key = crypto.randomUUID();
+      const { prepareClip } = await import('../lib/prepareClip');
+      const result = await prepareClip(file, new AbortController().signal, p => setNotice('Preparing video · ' + p + '%'), 'ebay');
+      setNotice('Uploading to private storage…');
+      await stageForEbay(result.file, key, p => setNotice('Uploading video · ' + p + '%'));
+      await apiFetch('/api/ebay/listings/' + watchId + '/video', {
+        method: 'POST', body: JSON.stringify({ path, key, size: result.file.size }),
+      });
+      setFile(null);
+      setNotice('Queued for eBay. The current video stays live until approval.');
+      await refresh().catch(() => {});
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'The video could not be queued.');
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-2 space-y-1">
+      {!file && <label className="underline cursor-pointer">Upgrade eBay video
+        <input className="sr-only" type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm"
+          disabled={busy} onChange={e => {
+            const selected = e.target.files?.[0];
+            e.target.value = '';
+            if (selected) { setFile(selected); setNotice(''); }
+          }} />
+      </label>}
+      {file && <>
+        <p>Check this is the same watch. Only the eBay video will change. Audio is removed.</p>
+        {preview && <video className="w-full max-w-xs" src={preview} preload="metadata" controls playsInline muted />}
+        <button type="button" className="underline mr-3" disabled={busy} onClick={upload}>Replace eBay video</button>
+        <button type="button" className="underline" disabled={busy} onClick={() => { setFile(null); setNotice(''); }}>Cancel</button>
+      </>}
+      {notice && <p role="status">{notice}</p>}
+    </div>
+  );
+}
+
 type Props = {
   value: ConditionDetails;
   change: (next: ConditionDetails) => void;
   videoPath: string;
-  file: File | null;
-  choose: (file: File | null) => void;
+  file: SelectedClip | null;
+  choose: (file: SelectedClip | null) => void;
   progress: number | null;
   disabled: boolean;
   setPending: (pending: boolean) => void;
@@ -68,9 +147,8 @@ function VideoField({
   const [error, setError] = useState('');
   const task = useRef<AbortController | null>(null);
   const [preparing, setPreparing] = useState<{ percent: number; retry: boolean } | null>(null);
-  const [copy, setCopy] = useState<File | null>(null);
-  const [originalSize, setOriginalSize] = useState(0);
-  const current = copy || file;
+  const [copy, setCopy] = useState<SelectedClip | null>(null);
+  const current = copy?.web || file?.web;
   const busy = !!(preparing || copy);
   useEffect(
     () => () => {
@@ -95,7 +173,6 @@ function VideoField({
     task.current = job;
     try {
       setPending(true);
-      setOriginalSize(source.size);
       setPreparing({ percent: 0, retry: false });
       const { prepareClip } = await import('../lib/prepareClip');
       const result = await prepareClip(source, job.signal, (percent, retry) => {
@@ -106,10 +183,10 @@ function VideoField({
       });
       if (job.signal.aborted) return;
       if (result.compressed) {
-        setCopy(result.file);
+        setCopy({ web: result.file, original: source });
         setPreparing(null);
       } else {
-        choose(result.file);
+        choose({ web: result.file });
         reset();
       }
     } catch (err) {
@@ -148,7 +225,7 @@ function VideoField({
         <Film /> Condition video
       </h4>
       <p>
-        Choose an MP4, MOV or WebM up to 350 MB. Videos are prepared as silent H.264 MP4s at up to 1080p for eBay. Preview any converted or compressed copy before saving. The website copy stays in secure storage.
+        Choose an MP4, MOV or WebM up to 350 MB. Preview the silent website copy below. For eBay listings we prepare a silent video from the original at up to 1080p and 150 MB. eBay plays videos at up to 720p.
       </p>
       {preparing && (
         <div className="clip-review">
@@ -165,7 +242,7 @@ function VideoField({
       {copy && (
         <p role="status">
           <strong>
-            {size(originalSize)} → {size(copy.size)}
+            {size(copy.original!.size)} → {size(copy.web.size)} on the website
             {resolution && ' · ' + resolution}
           </strong>
           <br />
@@ -222,7 +299,7 @@ function VideoField({
       {!busy && (
         <label>
           {file
-            ? file.name + ' · ' + size(file.size) + ' ready to upload on save'
+            ? file.web.name + ' · ' + size(file.web.size) + ' ready to upload on save'
             : videoPath
               ? 'Replace video'
               : 'Choose video'}
