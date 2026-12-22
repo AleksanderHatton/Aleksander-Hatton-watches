@@ -46,7 +46,7 @@ test('each permanent editorial URL has its own title, description and canonical 
     assert.equal(html.match(/name="description"/g)?.length, 1);
   }
   const about = renderDocument(template, emptyPage('/about'));
-  assert.match(about, /property="og:image" content="https:\/\/ahwatches\.com\/media\/about-portrait\.webp"/);
+  assert.match(about, /property="og:image" content="https:\/\/ahwatches\.com\/media\/leo-hatton\.jpg"/);
   assert.match(about, /property="og:type" content="website"/);
   assert.match(about, /name="twitter:card" content="summary"/);
   assert.doesNotMatch(about, /ProfilePage|Leo (Aleksander )?Hatton/);
