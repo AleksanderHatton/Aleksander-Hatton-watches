@@ -21,14 +21,14 @@ export default function About() {
         />
         <div className="about-story">
           <p>
-            Aleksander Hatton Watches began at the University of Sheffield, where our founder bought and
-            sold watches alongside his studies. Today, we help people across the UK choose their first
-            pre-owned watch.
+            I’m Leo, the founder of Aleksander Hatton Watches. I started buying and selling watches
+            while studying at the University of Sheffield. Today, I help people across the UK find
+            their first pre-owned watch at a fair price.
           </p>
           <p>
-            We inspect and photograph each watch ourselves. If you’re wondering whether a bracelet will
-            fit your wrist or how noticeable a scratch is in daylight, just ask. We can check the watch
-            for you before you decide.
+            I inspect and photograph each watch. If you’re wondering whether the bracelet will fit
+            your wrist or how noticeable a scratch is in daylight, just ask. I’ll check for you
+            before you decide.
           </p>
           <div className="actions">
             <a className="primary" href="/contact">
