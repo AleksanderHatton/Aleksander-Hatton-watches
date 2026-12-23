@@ -8,8 +8,8 @@ export default function About() {
     <article className="about">
       <header className="about-intro">
         <div className="about-heading">
-          <p className="kicker">Independent watch dealer</p>
-          <h1>About us</h1>
+          <p className="kicker">{founder.jobTitle}</p>
+          <h1>{founder.shortName}</h1>
         </div>
         <img
           className="founder-photo"
@@ -21,9 +21,9 @@ export default function About() {
         />
         <div className="about-story">
           <p>
-            I’m Leo, the founder of Aleksander Hatton Watches. I started buying and selling watches
-            while studying at the University of Sheffield. Today, I help people across the UK find
-            their first pre-owned watch at a fair price.
+            I began buying and selling watches while studying at the University of Sheffield.
+            I founded Aleksander Hatton Watches to help first-time buyers across the UK understand
+            what to look for in a pre-owned watch and what to pay for it.
           </p>
           <p>
             I inspect and photograph each watch. If you’re wondering whether the bracelet will fit

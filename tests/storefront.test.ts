@@ -22,10 +22,10 @@ test('About us introduces the business and links to the shop without relying on 
   const html = renderToStaticMarkup(React.createElement(Storefront, { data }));
   const main = html.split('<main')[1].split('</main>')[0];
   assert.match(html.split('<footer')[1], /href="\/about" aria-current="page">About us<\/a>/);
-  assert.match(main, /<h1>About us<\/h1>/);
-  assert.match(main, /Aleksander Hatton Watches/);
+  assert.match(main, /<p class="kicker">Founder &amp; CEO<\/p><h1>Leo Hatton<\/h1>/);
+  assert.match(main, /I founded Aleksander Hatton Watches/);
   assert.match(main, /University of Sheffield/);
-  assert.doesNotMatch(html, /Leo (Aleksander )?Hatton|Founder &amp; CEO/);
+  assert.doesNotMatch(main, /I[’']m Leo|Leo Aleksander Hatton/);
   assert.match(main, /<img class="founder-photo" src="\/media\/leo-hatton\.jpg" alt="Our founder/);
   assert.match(main, /Marketing &amp; Photography/);
   assert.match(main, /Watch Buying &amp; Sales/);

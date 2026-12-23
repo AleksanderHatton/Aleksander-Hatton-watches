@@ -49,7 +49,9 @@ test('each permanent editorial URL has its own title, description and canonical 
   assert.match(about, /property="og:image" content="https:\/\/ahwatches\.com\/media\/leo-hatton\.jpg"/);
   assert.match(about, /property="og:type" content="website"/);
   assert.match(about, /name="twitter:card" content="summary"/);
-  assert.doesNotMatch(about, /ProfilePage|Leo (Aleksander )?Hatton/);
+  assert.match(about, /<h1>Leo Hatton<\/h1>/);
+  assert.doesNotMatch(about, /ProfilePage/);
+  assert.doesNotMatch(about.split('</head>')[0], /Leo (Aleksander )?Hatton/);
   for (const path of [
     '/admin',
     '/account',
