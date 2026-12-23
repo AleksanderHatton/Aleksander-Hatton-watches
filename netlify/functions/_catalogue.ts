@@ -2,6 +2,7 @@ import { buyingBrands } from '../../src/shared/content';
 import { compactReference, known } from '../../src/shared/watch-search';
 import { getServiceSupabase, toWatch } from './_shared';
 import { publicPhotos } from './lib/photos';
+import { isWithdrawnSale, publicStockFilter } from './lib/withdrawn';
 import {
   brandUrl,
   budgets,
@@ -21,14 +22,12 @@ export function origin() {
 }
 export const robotsHeader = () =>
   process.env.CONTEXT && process.env.CONTEXT !== 'production' ? 'noindex, nofollow' : undefined;
-export async function allWatches(db = getServiceSupabase(), fields = PUBLIC_FIELDS) {
+export async function allWatches(db = getServiceSupabase(), fields = PUBLIC_FIELDS, includeWithdrawn = false) {
   const rows: any[] = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await db
-      .from('watches')
-      .select(fields)
-      .order('id')
-      .range(offset, offset + 999);
+    const stock = db.from('watches').select(fields);
+    const query = includeWithdrawn ? stock : stock.or(publicStockFilter);
+    const { data, error } = await query.order('id').range(offset, offset + 999);
     if (error) throw error;
     rows.push(...(data || []));
     if (!data || data.length < 1000) break;
@@ -85,11 +84,17 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
       return data;
     }
   }
+  if (route.kind === 'condition' && route.key && (await isWithdrawnSale(db, route.key))) {
+    data.route.kind = 'notfound';
+    data.status = 404;
+    return data;
+  }
   if (route.kind === 'product') {
     const { data: row, error } = await db
       .from('watches')
       .select(REPORT_FIELDS)
       .eq('id', route.key)
+      .or(publicStockFilter)
       .maybeSingle();
     if (error) throw error;
     if (!row) {
@@ -131,7 +136,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
     }
     q =
       route.path === '/sold-watches'
-        ? q.eq('status', 'Sold')
+        ? q.eq('status', 'Sold').or(publicStockFilter)
         : q.in(
             'status',
             route.kind === 'home' || route.available ? ['Available'] : ['Available', 'Reserved'],
@@ -162,6 +167,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
             .from('watches')
             .select(PUBLIC_FIELDS)
             .eq('status', 'Sold')
+            .or(publicStockFilter)
             .ilike('brand', brand)
             .order('created_at', { ascending: false })
             .limit(4)

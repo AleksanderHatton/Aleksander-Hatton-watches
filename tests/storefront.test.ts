@@ -15,7 +15,8 @@ import {
   staticPaths,
 } from '../src/shared/catalogue';
 import Storefront from '../src/components/Storefront';
-import { loadPage } from '../netlify/functions/_catalogue';
+import { allWatches, loadPage } from '../netlify/functions/_catalogue';
+import { publicStockFilter } from '../netlify/functions/lib/withdrawn';
 
 test('About us introduces the business and links to the shop without relying on live stock', () => {
   const data = emptyPage('/about');
@@ -243,10 +244,41 @@ test('home, £200 and up, and £2,000+ have no upper limit and other bands stay 
   }
   calls.length = 0;
   await loadPage('/shop?sort=low&q=TAG+CV2014', db);
-  assert.equal(calls.filter(([name]) => name === 'or').length, 2);
+  assert.equal(calls.filter(([name, filter]) => name === 'or' && filter === publicStockFilter).length, 1);
+  assert.equal(calls.filter(([name, filter]) => name === 'or' && filter !== publicStockFilter).length, 2);
   assert(!calls.some(([name]) => name === 'gte' || name === 'lte'));
   assert.deepEqual(
     calls.find(([name, key]) => name === 'order' && key === 'price'),
     ['order', 'price', { ascending: true }],
   );
+});
+
+test('withdrawn sales stay in dealer stock and disappear from public lists, links and report pages', async () => {
+  const id = '2db122a3-37e4-47a1-a2da-489f0d3dc694';
+  const sold = { id, status: 'Sold', brand: 'Breitling' };
+  const filters: string[] = [];
+  const db = {
+    from() {
+      let visible = true;
+      const q: any = {};
+      for (const name of ['select', 'eq', 'order']) q[name] = () => q;
+      q.or = (filter: string) => {
+        filters.push(filter);
+        visible = !filter.includes(id);
+        return q;
+      };
+      q.range = async () => ({ data: visible ? [sold] : [], count: visible ? 1 : 0 });
+      q.maybeSingle = async () => ({ data: visible ? sold : null });
+      return q;
+    },
+  } as any;
+  assert.deepEqual(await allWatches(db, 'id', true), [sold]);
+  assert.deepEqual(await allWatches(db, 'id'), []);
+  assert.equal((await loadPage('/sold-watches', db)).total, 0);
+  assert.equal((await loadPage('/watch/' + id, db)).status, 404);
+  assert.equal((await loadPage('/watch/' + id + '/condition', db)).status, 404);
+  assert.deepEqual(filters, [publicStockFilter, publicStockFilter, publicStockFilter]);
+  assert.match(publicStockFilter, /^status\.neq\.Sold,id\.not\.in\.\(/);
+  sold.status = 'Available';
+  assert.equal((await loadPage('/watch/' + id + '/condition', db)).status, 200);
 });

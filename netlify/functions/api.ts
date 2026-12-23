@@ -139,7 +139,7 @@ export const handler = async (event: any) => {
 
     if (resource === 'stock') {
       if (method === 'GET') {
-        const data = await allWatches(supabase, REPORT_FIELDS);
+        const data = await allWatches(supabase, REPORT_FIELDS, requester.isAdmin);
         return json(200, data.map(row => requester.isAdmin ? fullWatch(row, true) : toWatch(row)));
       }
 

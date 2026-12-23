@@ -8,6 +8,7 @@ import {
   type ConditionDetails,
 } from '../../src/shared/condition';
 import { REPORT_FIELDS } from './_catalogue';
+import { isWithdrawnSale } from './lib/withdrawn';
 import {
   checkRateLimit,
   clampText,
@@ -107,7 +108,8 @@ export function fullWatch(row: any, dealer = false) {
   };
 }
 export async function conditionRoute(event: any, db: any, id: string, admin: boolean) {
-  if (!idFormat.test(id)) return json(404, { error: 'Watch not found.' });
+  if (!idFormat.test(id) || (!admin && (await isWithdrawnSale(db, id))))
+    return json(404, { error: 'Watch not found.' });
   if (event.httpMethod === 'POST') {
     checkRateLimit(event, 'condition-request', 8);
     const body = requireBody(event);
