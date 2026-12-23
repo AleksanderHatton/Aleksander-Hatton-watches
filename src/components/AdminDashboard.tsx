@@ -10,6 +10,7 @@ import { migrateDataImage, uploadImageFile } from '../lib/uploads';
 import { ReportEditor, ReportRequests, uploadClip, EbayVideoUpgrade, type SelectedClip } from './ReportEditor';
 import { reportUrl, type ConditionDetails } from '../shared/condition';
 import { MAX_STOCK_IMAGES, WATCH_CONDITIONS } from '../shared/watch-options';
+import { inventoryList } from '../shared/inventory';
 import { known, listingCopy } from '../shared/watch-search';
 import EbaySettings, { EbayData, EbayWatchFields, emptyEbayForm, ebayPayload, formFromListing, ebayItemUrl } from './EbaySettings';
 
@@ -51,6 +52,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   // For adding/editing stock
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState('');
+  const [inventorySearch, setInventorySearch] = useState('');
+  const visibleStock = React.useMemo(() => inventoryList(stock, inventorySearch), [stock, inventorySearch]);
+  const editingNumber = isEditing ? stock.find(w => w.id === editingId)?.stockNumber : undefined;
   const [report, setReport] = useState<ConditionDetails>({});
   const [videoPath, setVideoPath] = useState('');
   const [clip, setClip] = useState<SelectedClip | null>(null);
@@ -114,6 +118,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       setContacts(contactData);
       setNotifications(notificationData);
       setOverview(overviewData);
+      return stockData;
     } catch (err) {
       console.error('Error fetching admin dashboard components:', err);
       showMsg('Failed to sync database logs. Check Supabase env vars and admin role.', 'error');
@@ -343,9 +348,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         body: JSON.stringify(payload)
       });
 
-      showMsg(saved.ebayWarning ? `Watch saved. ${saved.ebayWarning}` : isEditing ? 'Watch updated. Check its eBay status below if linked.' : 'Watch added to the website. Enabled eBay listings are queued for checking and publication.', saved.ebayWarning ? 'error' : 'success');
       resetStockForm();
-      await fetchData();
+      const refreshed = await fetchData();
+      if (!refreshed) {
+        showMsg('Watch saved. Reload the inventory to see its stock number.' + (saved.ebayWarning ? ' ' + saved.ebayWarning : ''), 'error');
+        return;
+      }
+      const item = refreshed.find(w => w.id === saved.id)?.stockNumber || 'Watch';
+      showMsg(saved.ebayWarning ? `${item} saved. ${saved.ebayWarning}` : isEditing
+        ? `${item} updated. Check its eBay status below if linked.`
+        : `${item} added to the website. Enabled eBay listings are queued for checking and publication.`,
+        saved.ebayWarning ? 'error' : 'success');
     } catch (err: any) {
       setErrorStock(err.message || 'Error occurred saving modifications.');
     } finally {
@@ -593,7 +606,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <h3 className="font-serif text-lg text-zinc-950 uppercase tracking-wide">
                   {isEditing ? 'EDIT WATCH DETAILS' : 'ADD TIMEPIECE TO CATALOG'}
                 </h3>
-                <p className="text-[10px] text-zinc-700 font-mono uppercase mt-1">Manual Inventory Management Control Panel</p>
+                <p className="text-xs text-zinc-700 mt-1">
+                  {editingNumber ? <>Stock number <strong className="font-mono">{editingNumber}</strong></>
+                    : isEditing ? 'Archived sale without a stock number'
+                    : 'An AH stock number is assigned automatically when you save.'}
+                </p>
               </div>
 
               {errorStock && (
@@ -906,12 +923,22 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             {/* Right: Listed Inventory list (Edit or Delete) */}
             <div className="lg:col-span-2 space-y-4">
               <div className="flex justify-between items-center pb-2 border-b border-zinc-200">
-                <h4 className="font-serif text-sm text-zinc-950 uppercase tracking-wider font-bold">Active Showroom Stock</h4>
-                <span className="text-[10px] font-mono text-zinc-700 uppercase">{stock.length} listed pieces</span>
+                <h4 className="font-serif text-sm text-zinc-950 uppercase tracking-wider font-bold">Watch inventory</h4>
+                <span className="text-[10px] font-mono text-zinc-700 uppercase" aria-live="polite">
+                  {inventorySearch.trim() && `${visibleStock.length} of `}{stock.length} watches
+                </span>
               </div>
+              <input
+                type="search"
+                aria-label="Search inventory by AH number, brand, model or reference"
+                placeholder="Search by AH number, brand, model or reference"
+                value={inventorySearch}
+                onChange={event => setInventorySearch(event.target.value)}
+                className="w-full rounded-sm border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 focus:border-zinc-700"
+              />
 
               <div className="space-y-3 max-h-[85vh] overflow-y-auto pr-1">
-                {stock.map((watch) => (
+                {visibleStock.map((watch) => (
                   <div key={watch.id} className="p-4 bg-white rounded-sm border border-zinc-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <div className="w-14 h-14 bg-zinc-50 rounded border border-zinc-200 overflow-hidden shrink-0">
@@ -923,7 +950,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         />
                       </div>
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {watch.stockNumber && (
+                            <strong className="select-all font-mono text-xs tracking-wide text-zinc-950">{watch.stockNumber}</strong>
+                          )}
                           <span className="text-[10px] font-mono uppercase tracking-wide text-zinc-700">{watch.brand}</span>
                           <span className={`text-[8.5px] font-mono uppercase font-bold px-1.5 rounded-sm ${
                             watch.status === 'Available' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
@@ -978,10 +1008,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   </div>
                 ))}
 
-                {stock.length === 0 && (
+                {visibleStock.length === 0 && (
                   <div className="text-center py-10 bg-white rounded-sm border border-zinc-200">
                     <ShieldAlert className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
-                    <p className="text-xs text-zinc-700 uppercase font-mono">No stock registered in database.</p>
+                    <p className="text-xs text-zinc-700 uppercase font-mono">
+                      {stock.length ? 'No matching watches' : 'No watches in inventory'}
+                    </p>
                   </div>
                 )}
               </div>
@@ -1282,7 +1314,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   CONFIRM PERMANENT REMOVAL
                 </span>
                 <h3 className="font-serif text-lg text-zinc-950 font-bold uppercase tracking-wide">
-                  Delete {watch.brand} {watch.model}?
+                  Delete {watch.stockNumber && `${watch.stockNumber} · `}{watch.brand} {watch.model}?
                 </h3>
                 <p className="text-xs text-zinc-700 font-mono">
                   Ref: {watch.reference || 'N/A'} | Price: £{watch.price.toLocaleString()}

@@ -548,7 +548,7 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
             </summary>
             <dl className="specs">
               {[
-                ['AHW reference', reportRef(w)],
+                ['Stock number', reportRef(w)],
                 ['Brand', w.brand],
                 ['Reference', shortRef ? w.reference + ' (' + shortRef + ')' : w.reference],
                 ['Year', w.year],
@@ -653,7 +653,7 @@ export function Product({ data, onBuy }: { data: PageData; onBuy?: (w: Watch) =>
               See typical costs and timings
             </a>
           </details>
-          <p className="stock-id">Stock ID {w.id}</p>
+          <p className="stock-id">Stock ID {w.stockNumber || w.id}</p>
           <a className="inline-link" href={enquiryUrl('sell', w)}>
             Sell a similar watch <ArrowRight />
           </a>

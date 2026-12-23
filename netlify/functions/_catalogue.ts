@@ -16,7 +16,7 @@ import {
 export const PUBLIC_FIELDS =
   'id,brand,model,reference,year,condition,box,papers,price,image,images,status,description,created_at,updated_at,sold_at,movement,case_size,dial_colour,material,service_notes,warranty_notes,mpn,gtin';
 // Only for server queries. toWatch strips all private keys before serialization.
-export const REPORT_FIELDS = `${PUBLIC_FIELDS},watch_condition_reports(details,video_path)` as const;
+export const REPORT_FIELDS = `${PUBLIC_FIELDS},watch_condition_reports(details,video_path),watch_stock_numbers(stock_number)` as const;
 export function origin() {
   return (process.env.SITE_URL || DEFAULT_ORIGIN).replace(/\/+$/, '');
 }

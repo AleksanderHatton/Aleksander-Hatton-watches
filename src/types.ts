@@ -1,6 +1,7 @@
 import type { ConditionDetails } from "./shared/condition";
 export interface Watch {
   id: string;
+  readonly stockNumber?: string;
   brand: string;
   model: string;
   reference: string;

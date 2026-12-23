@@ -181,10 +181,12 @@ export async function sendEmail(params: { subject: string; html: string; to?: st
 
 export function toWatch(row: any) {
   const details = row.watch_condition_reports?.details || {};
+  const number = row.watch_stock_numbers;
   const report: ConditionDetails = {};
   for (const key of publicKeys) if (typeof details[key] === 'string') report[key] = details[key];
   return {
     report, hasVideo: Boolean(row.watch_condition_reports?.video_path),
+    stockNumber: (Array.isArray(number) ? number[0] : number)?.stock_number as string | undefined,
     id: row.id,
     brand: row.brand || '',
     model: row.model || '',

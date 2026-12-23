@@ -5,8 +5,9 @@ import { PGlite } from '@electric-sql/pglite';
 import { conditionRoute, parseDetails, fullWatch } from '../netlify/functions/_condition';
 import { toWatch, fromWatch } from '../netlify/functions/_shared';
 import { renderDocument } from '../netlify/functions/page';
-import { emptyPage, metadata } from '../src/shared/catalogue';
-import { reportUrl, conditionText, fitRows } from '../src/shared/condition';
+import { inventoryList } from '../src/shared/inventory';
+import { emptyPage, metadata, schema } from '../src/shared/catalogue';
+import { reportUrl, conditionText, fitRows, reportRef } from '../src/shared/condition';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const row = {
@@ -23,6 +24,30 @@ const row = {
   },
 };
 const w = toWatch(row);
+test('stock numbers match on listings, enquiries, reports and inventory and cannot be edited', () => {
+  const record = { ...row, watch_stock_numbers: { stock_number: 'AH00002' } };
+  const listing = toWatch(record);
+  assert.equal(listing.stockNumber, 'AH00002');
+  assert.equal(reportRef(fullWatch(record)), 'AH00002');
+  const page = emptyPage('/watch/' + id);
+  page.watch = listing;
+  const html = renderDocument('<title></title><!--SEO_HEAD--><div id="root"></div>', page);
+  assert.match(html, /Stock ID (?:<!-- -->)?AH00002/);
+  assert.match(html, /stock=AH00002/);
+  assert.doesNotMatch(html, /AHW-11111111|stock=11111111/);
+  assert.equal(schema(page)['@graph'].find(item => item['@type'] === 'Product').sku, 'AH00002');
+  assert.equal('stock_number' in fromWatch({ ...row, stockNumber: 'AH00015', stock_number: 'AH00015' }), false);
+  const dealer = fullWatch(record, true);
+  assert.equal(dealer.stockNumber, 'AH00002');
+  const other = { ...dealer, stockNumber: 'AH00001' };
+  const history = { ...dealer, reference: 'CAH1110', stockNumber: undefined };
+  const stock = [history, dealer, other];
+  assert.deepEqual(inventoryList(stock, '  ah00002  '), [dealer]);
+  assert.deepEqual(inventoryList(stock, 'ah'), [other, dealer]);
+  assert.deepEqual(inventoryList(stock, 'Example automatic'), [other, dealer, history]);
+  assert.deepEqual(inventoryList(stock, 'AH00009'), []);
+  assert.deepEqual(stock, [history, dealer, other]);
+});
 test('listing exposes fit and teaser, while video, readings and observations stay private', () => {
   const d = emptyPage('/watch/' + id);
   d.watch = w as any;
@@ -167,6 +192,28 @@ test('report storage is private and a failed report write rolls the watch edit b
     assert.equal(edited.removed_video, row.watch_condition_reports.video_path);
     assert.equal(edited.watch_condition_reports.video_path, null);
     assert.equal((await db.query('select id from watches')).rows.length, 1);
+
+    // Seed synthetic older records before installing the same migration used on the site.
+    const legacyId = '2db122a3-37e4-47a1-a2da-489f0d3dc694';
+    await db.query("insert into watches(id, brand, model, price, status, created_at) values ($1, 'Example', 'Archive', 10, 'Sold', '2001-01-01'), ($2, 'Example', 'Earlier', 10, 'Sold', '2002-01-01')", [legacyId, id]);
+    const migration = await readFile('supabase/stock-numbers.sql', 'utf8');
+    const assignments = async () => (await db.query<{watch_id: string, stock_number: string}>(
+      'select watch_id, stock_number from watch_stock_numbers order by stock_number',
+    )).rows.map(r => [r.watch_id, r.stock_number]);
+    await db.exec(migration);
+    await db.exec(migration);
+    assert.deepEqual(await assignments(), [[id, 'AH00001'], [watch.id, 'AH00002']]);
+    const perms = await db.query("select has_table_privilege('anon','watch_stock_numbers','SELECT') as visitor, has_table_privilege('authenticated','watch_stock_numbers','SELECT') as customer, has_table_privilege('service_role','watch_stock_numbers','SELECT') as backend");
+    assert.deepEqual(perms.rows, [{ visitor: false, customer: false, backend: true }]);
+    await write(watch.id, 'Changed', null);
+    await db.query("update watches set status='Sold' where id=$1", [watch.id]);
+    await db.query("update watches set status='Available' where id=$1", [watch.id]);
+    await assert.rejects(write(null, 'Failed', 'bad-path'));
+    const next = await write(null, 'Example', null);
+    assert.deepEqual(await assignments(), [[id, 'AH00001'], [watch.id, 'AH00002'], [next.id, 'AH00003']]);
+    await db.query('delete from watches where id=$1', [next.id]);
+    await db.query("update watches set status='Available' where id=$1", [legacyId]);
+    assert.deepEqual(await assignments(), [[id, 'AH00001'], [watch.id, 'AH00002'], [legacyId, 'AH00004']]);
   } finally {
     await db.close();
   }

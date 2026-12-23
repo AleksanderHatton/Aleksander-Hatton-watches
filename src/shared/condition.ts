@@ -53,7 +53,7 @@ export const publicKeys = [
   'inspectionStatus',
 ] as const;
 export const reportUrl = (w: Pick<Watch, 'id'>) => watchUrl(w) + '/condition';
-export const reportRef = (w: Watch) => 'AHW-' + w.id.slice(0, 8).toUpperCase();
+export const reportRef = (w: Watch) => w.stockNumber || 'AHW-' + w.id.slice(0, 8).toUpperCase();
 export const reportDate = (date?: string) =>
   date
     ? new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', {

@@ -22,7 +22,7 @@ export function images(w: Pick<Watch, 'image' | 'images'>) {
   ];
 }
 export const enquiryUrl = (kind: 'sell' | 'contact', w: Watch) =>
-  `${kind === 'sell' ? '/sell-your-watch' : '/contact'}?${new URLSearchParams({ brand: w.brand, model: w.model, reference: w.reference, stock: w.id })}`;
+  `${kind === 'sell' ? '/sell-your-watch' : '/contact'}?${new URLSearchParams({ brand: w.brand, model: w.model, reference: w.reference, stock: w.stockNumber || w.id })}`;
 // Editorial models have no stock IDs. A film never implies that a particular watch is available.
 export const watchFilms = [
   { file: 'speedmaster', name: 'Omega Speedmaster', caption: '311.30.42.30.01.005' },
@@ -338,7 +338,7 @@ function watchSchema(w: Watch, url: string, seller: string, origin: string) {
     image: images(w),
     brand: { '@type': 'Brand', name: w.brand },
     model: w.model,
-    sku: w.id,
+    sku: w.stockNumber || w.id,
     ...(known(w.material) ? { material: w.material } : {}),
     ...(details.length ? { additionalProperty: details } : {}),
     // The case reference, stock ID and manufacturer identifiers are distinct.

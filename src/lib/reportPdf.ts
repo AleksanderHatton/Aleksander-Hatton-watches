@@ -266,7 +266,7 @@ export async function createReport(w: Watch) {
   table(
     'Report details',
     [
-      ['AHW reference', ref],
+      ['Stock number', ref],
       ['Inspection date', reportDate(r.inspectionDate) || 'Not recorded'],
       ['Inspected at', r.inspectedAt || 'Not recorded'],
       ['Status', r.inspectionStatus || 'Listing record'],
