@@ -10,11 +10,12 @@ import { getWatchCoverImage } from '../lib/images';
 interface CheckoutModalProps {
   watch: Watch | null;
   isOpen: boolean;
+  googleCustomerReviews?: boolean;
   onClose: () => void;
   onSuccess: (orderId: string) => void;
 }
 
-export default function CheckoutModal({ watch, isOpen, onClose, onSuccess }: CheckoutModalProps) {
+export default function CheckoutModal({ watch, isOpen, onClose, onSuccess, googleCustomerReviews }: CheckoutModalProps) {
   const [formData, setFormData] = useState({
     clientName: '',
     clientEmail: '',
@@ -73,6 +74,7 @@ export default function CheckoutModal({ watch, isOpen, onClose, onSuccess }: Che
             clientCity: formData.clientCity,
             clientPostcode: formData.clientPostcode,
             company: hp,
+            reviewNotice: googleCustomerReviews ? 'gcr-v1' : undefined,
           }),
         },
       );
@@ -127,6 +129,13 @@ export default function CheckoutModal({ watch, isOpen, onClose, onSuccess }: Che
             onChange={handleChange}
           />
         </label>
+        {googleCustomerReviews && (
+          <p className="hint full">
+            After payment, we share your email, order reference, delivery country and estimated delivery date
+            with Google to show you an optional survey invitation. Google only emails you about the survey
+            if you opt in. <a className="text-link" href="/policies/privacy" target="_blank" rel="noopener">Privacy details</a>
+          </p>
+        )}
         <label className="full">
           Phone number
           <input

@@ -287,6 +287,7 @@ export default function App() {
           <CheckoutModal
             key={checkout.id}
             watch={checkout}
+            googleCustomerReviews={data.googleCustomerReviews}
             isOpen
             onClose={() => {
               setCheckout(null);

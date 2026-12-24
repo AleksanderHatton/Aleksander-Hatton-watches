@@ -188,6 +188,23 @@ function Content({ data, onBuy, form, account, contactForm, reportPage }: Props)
         {policy.paragraphs.map((p) => (
           <p key={p}>{p}</p>
         ))}
+        {data.googleCustomerReviews && r.key === 'privacy' && (
+          <p>
+            We use Google Customer Reviews to ask about your shopping experience. When we show the invitation
+            after verifying payment, Google receives your order email, order reference, delivery country and
+            estimated delivery date. This happens before you choose. We record when the invitation is offered
+            to avoid showing it twice. If you opt in, Google may email you after the estimated delivery date.
+            Taking part is optional and has no effect on your order or support.
+            {' '}<a className="text-link" href="https://policies.google.com/privacy">Google’s privacy policy</a>
+          </p>
+        )}
+        {data.googleCustomerReviews && r.key === 'cookie' && (
+          <p>
+            A secure first-party cookie lets us check that this browser started the Stripe payment before
+            we show the confirmation. It holds a signed code for up to an hour. Google supplies the
+            optional review invitation on the verified confirmation page.
+          </p>
+        )}
         {r.key === 'photography' && <PhotographyCredits />}
         <a href="/contact" className="inline-link">
           Contact us <ArrowRight />

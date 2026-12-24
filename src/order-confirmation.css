@@ -1,0 +1,11 @@
+.receipt { text-align: center; }
+.receipt header { padding: 29px 0; border-bottom: 1px solid var(--rule); }
+.receipt .ah-logo { margin: auto; }
+.receipt main { max-width: 44rem; margin: clamp(52px, 12vh, 140px) auto; padding: 0 24px; }
+.receipt-label { color: #805e2f; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
+.receipt h1 { margin: 14px auto 22px; font-size: clamp(38px, 5vw, 64px); }
+.receipt #detail { font-size: 18px; line-height: 1.55; color: var(--quiet); max-width: 27rem; margin: auto; }
+.receipt-actions { margin: 32px 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 520px) {
+  .receipt-actions a { width: 100%; }
+}

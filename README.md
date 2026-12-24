@@ -4,6 +4,8 @@ Vite / React storefront, Netlify server-rendered public pages and functions, Sup
 
 **Start with [docs/DEPLOYMENT_GOOGLE_SETUP.md](docs/DEPLOYMENT_GOOGLE_SETUP.md).** Run the additive database migration before deploying. That guide covers updating an existing site, the required Stripe webhook events, Search Console, Merchant Center and final business-policy checks.
 
+The optional [Google Customer Reviews integration](docs/GOOGLE_CUSTOMER_REVIEWS.md) is disabled by default. It needs its own approval and configuration before use.
+
 See [docs/CHANGES_AND_VALIDATION.md](docs/CHANGES_AND_VALIDATION.md) for the changes delivered, completed checks and remaining live checks.
 
 ```sh

@@ -1,3 +1,4 @@
+import { reviewsEnabled } from './lib/checkout-return';
 import { buyingBrands } from '../../src/shared/content';
 import { compactReference, known } from '../../src/shared/watch-search';
 import { getServiceSupabase, toWatch } from './_shared';
@@ -44,6 +45,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
     brands: [],
     status: route.kind === 'notfound' ? 404 : 200,
     noindex: Boolean(robotsHeader()),
+    googleCustomerReviews: reviewsEnabled(),
     business: {
       name: process.env.BUSINESS_LEGAL_NAME || '',
       number: process.env.BUSINESS_COMPANY_NUMBER || '',

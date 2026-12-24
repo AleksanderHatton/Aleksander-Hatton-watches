@@ -118,6 +118,7 @@ export interface PageData {
   brands: string[];
   status: number;
   noindex?: boolean;
+  googleCustomerReviews?: boolean;
   business?: { name?: string; number?: string; address?: string };
 }
 export const emptyPage = (url: string): PageData => ({

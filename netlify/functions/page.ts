@@ -5,7 +5,28 @@ import { resolve } from 'node:path';
 import Storefront from '../../src/components/Storefront';
 import { emptyPage, jsonSafe, metadata, routeFor, schema, xml } from '../../src/shared/catalogue';
 import { loadPage, origin, robotsHeader } from './_catalogue';
+import { checkoutReturn, reviewsEnabled, validReturn } from './lib/checkout-return';
 let templatePromise: Promise<string>;
+
+export function confirmationHeaders() {
+  // Netlify's static header rules do not cover server-rendered pages.
+  return {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': [
+      "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'",
+      "script-src 'self' https://apis.google.com", "style-src 'self' 'unsafe-inline'",
+      "font-src 'self'", "img-src 'self' data: https://www.google.com https://www.gstatic.com",
+      "connect-src 'self' https://apis.google.com https://www.google.com",
+      "frame-src https://www.google.com https://apis.google.com",
+    ].join('; '),
+  };
+}
+
 export function renderDocument(template: string, data: ReturnType<typeof emptyPage>) {
   const meta = metadata(data);
   const robots =
@@ -59,6 +80,22 @@ export const handler = async (event: any) => {
   if (path !== '/' && path.endsWith('/'))
     return { statusCode: 301, headers: { Location: r.path + (query ? '?' + query : '') }, body: '' };
   try {
+    const params = new URLSearchParams(query);
+    if (path === '/account' && params.has('session_id')) {
+      const headers = confirmationHeaders();
+      const id = params.get('session_id') || '';
+      if (params.getAll('payment').length !== 1 || params.get('payment') !== 'success' ||
+          params.getAll('session_id').length !== 1 || !reviewsEnabled() ||
+          !validReturn(id, event.headers?.cookie || '')) {
+        const location = params.get('payment') === 'success' ? checkoutReturn : '/account';
+        return { statusCode: 303, headers: { ...headers, Location: location }, body: '' };
+      }
+      // No session ID, customer fields, dashboard or Supabase auth client in the HTML.
+      return {
+        statusCode: 200, headers,
+        body: event.httpMethod === 'HEAD' ? '' : await readFile(resolve('dist/order-confirmation.html'), 'utf8'),
+      };
+    }
     let data;
     try {
       data = await loadPage(input);

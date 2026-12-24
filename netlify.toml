@@ -10,7 +10,7 @@
   external_node_modules = ["@supabase/supabase-js", "stripe", "resend", "react", "react-dom"]
 
 [functions.page]
-  included_files = ["dist/index.html"]
+  included_files = ["dist/index.html", "dist/order-confirmation.html"]
 
 [[redirects]]
   from = "/watch-photos/*"
