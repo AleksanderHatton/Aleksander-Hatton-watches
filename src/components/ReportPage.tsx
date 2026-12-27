@@ -70,7 +70,7 @@ function Media({ data, refresh }: { data: ReportData; refresh: () => void }) {
     <div className="report-media">
       <div className={'report-frame' + (selected === -1 ? ' showing-clip' : '')}>
         {selected === -1 && videoUrl ? (
-          <video src={videoUrl} controls playsInline preload="metadata" onError={() => fail(true)} />
+          <video src={videoUrl} aria-label={identity(watch) + " condition video"} controls playsInline preload="metadata" onError={() => fail(true)} />
         ) : photos[selected] ? (
           <img src={photos[selected]} alt={identity(watch) + ' · photograph ' + (selected + 1)} />
         ) : (

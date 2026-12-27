@@ -117,7 +117,7 @@ function CompactWatch({ w }: { w: Watch }) {
   return (
     <div className="compact-product">
       <a href={watchUrl(w)}>
-        <span className="compact-image">{images(w)[0] && <img src={images(w)[0]} alt="" />}</span>
+        <span className="compact-image">{images(w)[0] && <img src={images(w)[0]} loading="lazy" alt="" />}</span>
         <span>
           <b>
             {w.brand} {w.model}
@@ -472,7 +472,7 @@ export default function ShopShell({ data, children }: { data: PageData; children
             {notice}
           </div>
         )}
-        <main id="main" className={data.route.kind === 'home' ? 'home' : 'inner wrap'}>
+        <main id="main" tabIndex={-1} className={data.route.kind === 'home' ? 'home' : 'inner wrap'}>
           {children}
         </main>
         <footer className="foot">
@@ -487,7 +487,7 @@ export default function ShopShell({ data, children }: { data: PageData; children
                 </p>
               </div>
               <div>
-                <h3>Watches</h3>
+                <h2>Watches</h2>
                 {footerLinks.map(([url, label]) => (
                   <a key={url} href={url}>
                     {label}
@@ -495,7 +495,7 @@ export default function ShopShell({ data, children }: { data: PageData; children
                 ))}
               </div>
               <div>
-                <h3>Help</h3>
+                <h2>Help</h2>
                 {Object.entries(policies).map(([key, p]) => (
                   <a key={key} href={'/policies/' + key}>
                     {p.title}
@@ -503,7 +503,7 @@ export default function ShopShell({ data, children }: { data: PageData; children
                 ))}
               </div>
               <div>
-                <h3>Talk to us</h3>
+                <h2>Talk to us</h2>
                 <a href="/about" aria-current={data.route.kind === 'about' ? 'page' : undefined}>
                   About us
                 </a>

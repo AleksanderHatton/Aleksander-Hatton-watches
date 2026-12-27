@@ -88,7 +88,7 @@ function FilmReel() {
             ref={(el) => {
               videos.current[i] = el;
             }}
-            poster={'/media/' + f.file + '.webp'}
+            poster={i === current ? '/media/' + f.file + '.webp' : undefined}
             muted
             playsInline
             preload="none"
@@ -219,7 +219,7 @@ function Arrivals({ data }: { data: PageData }) {
         </div>
       </div>
       {data.watches.length ? (
-        <div className="arrivals-track" ref={track} aria-label="Latest watches" tabIndex={0}>
+        <div className="arrivals-track" role="group" ref={track} aria-label="Latest watches" tabIndex={0}>
           {data.watches.map((w) => (
             <WatchCard key={w.id} watch={w} />
           ))}

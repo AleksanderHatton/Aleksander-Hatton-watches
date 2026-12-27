@@ -239,6 +239,7 @@ export default function App() {
         <AdminDashboard onLogout={logout} />
       ) : (
         <ClientDashboard
+          key={session.user.id}
           session={session}
           onLogout={logout}
           setView={(v) => window.location.assign(pathFromView(v))}

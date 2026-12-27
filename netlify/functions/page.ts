@@ -8,6 +8,24 @@ import { loadPage, origin, robotsHeader } from './_catalogue';
 import { checkoutReturn, reviewsEnabled, validReturn } from './lib/checkout-return';
 let templatePromise: Promise<string>;
 
+// Netlify static header rules do not apply to function responses.
+export const storefrontHeaders = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Content-Security-Policy': [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data: blob:", "media-src 'self' blob: https://*.supabase.co",
+    "connect-src 'self' blob: data: https://*.supabase.co https://*.stripe.com",
+    "worker-src 'self' blob:", "frame-src https://*.stripe.com https://*.link.com",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.stripe.com", "frame-ancestors 'none'",
+  ].join('; '),
+};
+
 export function confirmationHeaders() {
   // Netlify's static header rules do not cover server-rendered pages.
   return {
@@ -111,8 +129,7 @@ export const handler = async (event: any) => {
     return {
       statusCode: data.status,
       headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
+        ...storefrontHeaders,
         ...(data.status === 503 ? { 'Retry-After': '60' } : {}),
         ...(robotsHeader() ? { 'X-Robots-Tag': robotsHeader()! } : {}),
       },

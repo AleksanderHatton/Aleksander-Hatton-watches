@@ -17,6 +17,11 @@
   to = "/.netlify/functions/watch-photo/:splat"
   status = 200
   force = true
+  # Allow several complete galleries per minute, even from a shared connection.
+  [redirects.rate_limit]
+    window_limit = 240
+    window_size = 60
+    aggregate_by = ["ip", "domain"]
 
 [[redirects]]
   from = "/sitemap.xml"
@@ -28,6 +33,11 @@
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"
   status = 200
+  # More generous than the individual form limits. Excludes Stripe webhooks.
+  [redirects.rate_limit]
+    window_limit = 120
+    window_size = 60
+    aggregate_by = ["ip", "domain"]
 
 [[redirects]]
   from = "/products.xml"

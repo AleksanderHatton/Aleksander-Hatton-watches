@@ -34,6 +34,16 @@ import { caseSizeLabel, compactReference, known } from '../shared/watch-search';
 import { buyingBrands, deliverySummary } from '../shared/content';
 import { Modal, Save } from './ShopShell';
 
+function photoDescription(w: Watch) {
+  const dial = known(w.dialColour);
+  const material = known(w.material);
+  return [
+    identity(w),
+    dial && (/\bdial\b/i.test(dial) ? dial : dial + ' dial'),
+    material && (/\bcase\b/i.test(material) ? material : material + ' case'),
+  ].filter(Boolean).join(', ');
+}
+
 export function WatchCard({ watch: w, priority = false }: { watch: Watch; priority?: boolean }) {
   const photos = images(w);
   const [preview, enter] = useState(false);
@@ -44,7 +54,7 @@ export function WatchCard({ watch: w, priority = false }: { watch: Watch; priori
           {photos[0] ? (
             <img
               src={photos[0]}
-              alt={identity(w)}
+              alt={photoDescription(w)}
               width="600"
               height="600"
               loading={priority ? 'eager' : 'lazy'}
@@ -65,7 +75,7 @@ export function WatchCard({ watch: w, priority = false }: { watch: Watch; priori
         </div>
         <div className="card-text">
           <div>
-            <h3>{w.brand}</h3>
+            <h3>{w.brand}<span className="sr-only"> {w.model}</span></h3>
             <p>{w.model}</p>
           </div>
           <strong>
@@ -225,7 +235,10 @@ export function Catalogue({ data }: { data: PageData }) {
         )}
       </div>
       {data.watches.length ? (
-        <Grid watches={data.watches} primary />
+        <>
+          <h2 className="sr-only">{sold ? 'Sold watches' : 'Watch listings'}</h2>
+          <Grid watches={data.watches} primary />
+        </>
       ) : brand && data.pastWatches?.length ? (
         <p className="intro-text">
           We have no {brand} watches for sale at the moment.{' '}
@@ -309,6 +322,8 @@ function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
   const [origin, focus] = useState('50% 50%');
   const finger = useRef([0, 0]);
   const thumbs = useRef<HTMLDivElement>(null);
+  const galleryStage = useRef<HTMLDivElement>(null);
+  const focusStage = useRef<HTMLDivElement | null>(null);
   const count = photos.length + 1;
   const current = index < count ? index : 0;
   const teaser = current === photos.length;
@@ -317,20 +332,30 @@ function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
     zoom(false);
   }
   useEffect(() => {
+    // The report preview replaces the photo button. Keep keyboard focus
+    // in the same gallery, including when navigating in the lightbox.
+    if (focusStage.current) {
+      focusStage.current.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
+      focusStage.current = null;
+    }
     const strip = thumbs.current,
       btn = strip?.children[current] as HTMLElement | undefined;
     if (!strip || !btn) return;
     strip.scrollTo({ left: btn.offsetLeft + btn.offsetWidth / 2 - strip.clientWidth / 2 });
-  }, [current]);
+  }, [current, large]);
   if (!photos.length) return <p className="empty-state">Contact us for photographs of this watch.</p>;
   function stage(full: boolean) {
     const magnify = full && zoomed && !teaser;
+    const description = photoDescription(w) + ' – photograph ' + (current + 1) + ' of ' + photos.length;
+    const action = full ? (magnify ? 'Zoom out' : 'Zoom in') : 'Enlarge photograph';
     return (
       <div
+        ref={full ? undefined : galleryStage}
         className={'stage' + (magnify ? ' magnify' : '')}
         onKeyDown={(e) => {
           if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault();
+            if ((e.target as HTMLElement).closest('[data-focus]')) focusStage.current = e.currentTarget;
             move(e.key === 'ArrowRight' ? 1 : -1);
           }
         }}
@@ -351,7 +376,7 @@ function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
         ) : (
           <button
             className="main-image"
-            aria-label={full ? (magnify ? 'Zoom out' : 'Zoom in') : 'Enlarge photograph'}
+            aria-label={action + ' · ' + description}
             data-focus
             onClick={(e) => {
               if (!full) {
@@ -374,7 +399,7 @@ function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
               key={photos[current]}
               style={{ transformOrigin: magnify ? origin : undefined }}
               src={photos[current]}
-              alt={identity(w) + ' – photograph ' + (current + 1)}
+              alt={description}
               width="1200"
               height="1200"
               fetchPriority="high"
@@ -390,8 +415,9 @@ function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
             <button className="round next" aria-label="Next photo" onClick={() => move(1)}>
               <ChevronRight />
             </button>
-            <span aria-live="polite" className="count">
-              {current + 1} / {count}
+            <span aria-live="polite" aria-atomic="true" className="count">
+              <span aria-hidden="true">{current + 1} / {count}</span>
+              <span className="sr-only">{teaser ? 'Condition report preview' : description}</span>
             </span>
           </>
         )}
@@ -429,6 +455,7 @@ function Gallery({ watch: w, request }: { watch: Watch; request: () => void }) {
           styleName="lightbox"
           title={w.brand + ' ' + w.model}
           close={() => {
+            focusStage.current = galleryStage.current;
             open(false);
             zoom(false);
           }}

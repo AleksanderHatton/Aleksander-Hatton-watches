@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { conditionRoute, fullWatch, removeClip, saveStock } from './_condition';
 import { allWatches, REPORT_FIELDS } from './_catalogue';
 import { CONTACT_EMAIL } from '../../src/lib/contact';
@@ -15,7 +16,9 @@ import {
   isHoneypotTripped,
   isValidEmail,
   json,
-  orFilterValue,
+  historyFilter,
+  customerOrder,
+  customerValuation,
   requireBody,
   sendEmail,
   toOrder,
@@ -39,10 +42,6 @@ async function createNotification(supabase: any, title: string, message: string,
   }
 }
 
-
-function createUploadId() {
-  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-}
 
 const UPLOAD_BUCKETS = {
   watch: {
@@ -122,7 +121,7 @@ export const handler = async (event: any) => {
 
       const bucket = await ensureUploadBucket(supabase, kind);
       const folder = kind === 'watch' ? 'catalogue' : `submissions/${new Date().toISOString().slice(0, 7)}`;
-      const path = `${folder}/${createUploadId()}.jpg`;
+      const path = `${folder}/${randomUUID()}.jpg`;
       const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(path);
 
       if (error || !data?.token) {
@@ -196,13 +195,16 @@ export const handler = async (event: any) => {
 
     if (resource === 'valuations') {
       if (method === 'GET') {
-        let query = supabase.from('valuations').select('*').order('created_at', { ascending: false });
+        const fields = requester.isAdmin ? '*' : 'id,email,brand,model,reference,asking_price,status,created_at';
+        let query = supabase.from('valuations').select(fields).order('created_at', { ascending: false });
         if (!requester.isAdmin) {
           if (!requester.user?.email) return json(401, { error: 'Login required.' });
-          query = query.or(`user_id.eq.${requester.user.id},email.eq.${orFilterValue(requester.user.email.toLowerCase())}`);
+          query = query.or(historyFilter(requester.user, 'email'));
         }
         const { data, error } = await query;
         if (error) throw error;
+
+        if (!requester.isAdmin) return json(200, (data || []).map(customerValuation));
 
         const valuations = await Promise.all((data || []).map(async (row: any) => {
           const valuation = toValuation(row);
@@ -246,7 +248,7 @@ export const handler = async (event: any) => {
           replyTo: data.email,
           html: `<h2>New valuation request</h2><p><b>Name:</b> ${escapeHtml(data.name)}</p><p><b>Email:</b> ${escapeHtml(data.email)}</p><p><b>Phone:</b> ${escapeHtml(data.phone)}</p><p><b>Watch:</b> ${escapeHtml(data.brand)} ${escapeHtml(data.model)} ${escapeHtml(data.reference || '')}</p><p><b>Asking price:</b> ${escapeHtml(data.asking_price || 'Not given')}</p>`,
         });
-        return json(201, toValuation(data));
+        return json(201, customerValuation(data));
       }
 
       if (method === 'PUT' && id) {
@@ -265,14 +267,15 @@ export const handler = async (event: any) => {
 
     if (resource === 'orders') {
       if (method === 'GET') {
-        let query = supabase.from('orders').select('*').order('created_at', { ascending: false });
+        const fields = requester.isAdmin ? '*' : 'id,watch_details,client_email,payment_status,payment_method,created_at';
+        let query = supabase.from('orders').select(fields).order('created_at', { ascending: false });
         if (!requester.isAdmin) {
           if (!requester.user?.email) return json(401, { error: 'Login required.' });
-          query = query.or(`user_id.eq.${requester.user.id},client_email.eq.${orFilterValue(requester.user.email.toLowerCase())}`);
+          query = query.or(historyFilter(requester.user, 'client_email'));
         }
         const { data, error } = await query;
         if (error) throw error;
-        return json(200, (data || []).map(toOrder));
+        return json(200, requester.isAdmin ? (data || []).map(toOrder) : (data || []).map(customerOrder));
       }
       // Orders are only ever created through the Stripe checkout function, which sets the
       // price server-side and marks payment status via the verified webhook. There is

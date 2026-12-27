@@ -4,6 +4,7 @@ import {
   Mail, ShieldAlert, CheckCircle, RefreshCw, LogOut, Banknote, Calendar, Globe, Upload
 } from 'lucide-react';
 import { Watch, ValuationRequest, Order, ContactSubmission } from '../types';
+import { Modal } from './ShopShell';
 import { apiFetch } from '../lib/api';
 import { FALLBACK_WATCH_IMAGE, getWatchCoverImage } from '../lib/images';
 import { migrateDataImage, uploadImageFile } from '../lib/uploads';
@@ -86,7 +87,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const searchPreview = listingCopy({ ...stockForm, price: Number(stockForm.price) });
 
   // Photo viewer modal state
-  const [activePhotoUrl, setActivePhotoUrl] = useState<string | null>(null);
+  const [activePhoto, setActivePhoto] = useState<{ src: string; label: string } | null>(null);
 
   // Timepiece delete confirmation state
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -572,6 +573,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           return (
             <button
               key={tab.id}
+              aria-pressed={isSelected}
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-5 py-3 text-xs tracking-wider uppercase font-medium transition-colors ${
                 isSelected 
@@ -622,10 +624,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <form onSubmit={handleStockSubmit} className="space-y-4 text-xs">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Brand *</label>
+                    <label htmlFor="stock-brand" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Brand *</label>
                     <input 
                       type="text" 
-                      name="brand" 
+                      id="stock-brand"
+                      name="brand"
                       required
                       value={stockForm.brand}
                       onChange={handleStockInputChange}
@@ -634,10 +637,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Model Name *</label>
+                    <label htmlFor="stock-model" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Model Name *</label>
                     <input 
                       type="text" 
-                      name="model" 
+                      id="stock-model"
+                      name="model"
                       required
                       value={stockForm.model}
                       onChange={handleStockInputChange}
@@ -649,10 +653,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Model reference</label>
+                    <label htmlFor="stock-reference" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Model reference</label>
                     <input 
                       type="text" 
-                      name="reference" 
+                      id="stock-reference"
+                      name="reference"
                       value={stockForm.reference}
                       onChange={handleStockInputChange}
                       placeholder="e.g. 126610LV" 
@@ -660,10 +665,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Year code</label>
+                    <label htmlFor="stock-year" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Year code</label>
                     <input 
                       type="text" 
-                      name="year" 
+                      id="stock-year"
+                      name="year"
                       value={stockForm.year}
                       onChange={handleStockInputChange}
                       placeholder="e.g. 2023" 
@@ -674,10 +680,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Price (£ GBP) *</label>
+                    <label htmlFor="stock-price" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Price (£ GBP) *</label>
                     <input 
                       type="number" 
-                      name="price" 
+                      id="stock-price"
+                      name="price"
                       required
                       value={stockForm.price}
                       onChange={handleStockInputChange}
@@ -686,8 +693,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Status</label>
+                    <label htmlFor="stock-status" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Status</label>
                     <select 
+                      id="stock-status"
                       name="status"
                       value={stockForm.status}
                       onChange={handleStockInputChange}
@@ -702,8 +710,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Cond</label>
+                    <label htmlFor="stock-condition" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Condition</label>
                     <select 
+                      id="stock-condition"
                       name="condition"
                       value={stockForm.condition}
                       onChange={handleStockInputChange}
@@ -715,8 +724,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Box</label>
+                    <label htmlFor="stock-box" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Box</label>
                     <select 
+                      id="stock-box"
                       name="box"
                       value={stockForm.box}
                       onChange={handleStockInputChange}
@@ -728,8 +738,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Papers</label>
+                    <label htmlFor="stock-papers" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Papers</label>
                     <select 
+                      id="stock-papers"
                       name="papers"
                       value={stockForm.papers}
                       onChange={handleStockInputChange}
@@ -743,8 +754,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Watch photos / gallery *</label>
-                  <p className="text-[9px] text-zinc-500 mb-2">Upload up to {MAX_STOCK_IMAGES} angles. The first photo is used as the cover image across the shop, checkout and product page. Images are compressed, uploaded directly to secure storage and padded to a subtle neutral square frame for a consistent gallery.</p>
+                  <label htmlFor="stock-photos" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Watch photos / gallery *</label>
+                  <p id="stock-photo-help" className="text-[9px] text-zinc-500 mb-2">Upload up to {MAX_STOCK_IMAGES} angles. The first photo is used as the cover image across the shop, checkout and product page. Images are compressed, uploaded directly to secure storage and padded to a subtle neutral square frame for a consistent gallery.</p>
                   
                   {/* Multi-photo drag and drop area from physical Computer Drive */}
                   <div 
@@ -752,17 +763,18 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     onDragOver={(e) => handleDrag(e, true)}
                     onDragLeave={(e) => handleDrag(e, false)}
                     onDrop={handleDrop}
-                    onClick={() => fileInputRef.current?.click()}
-                    className={`border border-dashed rounded-sm p-4 text-center cursor-pointer transition-all ${
+                    className={`relative border border-dashed rounded-sm p-4 text-center transition-all focus-within:ring-2 focus-within:ring-zinc-700 focus-within:ring-offset-2 ${
                       dragActive 
                         ? 'border-[#C5A880] bg-[#C5A880]/5' 
                         : 'border-zinc-200 hover:border-zinc-500 bg-[#F7F3EC]'
                     }`}
                   >
                     <input 
-                      type="file" 
+                      type="file"
+                      id="stock-photos"
+                      aria-describedby="stock-photo-help"
                       ref={fileInputRef}
-                      className="hidden" 
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                       accept="image/jpeg,image/png,image/webp"
                       multiple
                       onChange={handleFileInputChange}
@@ -771,17 +783,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     {stockForm.images.length > 0 ? (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between gap-3 text-left">
-                          <p className="text-[10px] font-mono text-emerald-700 font-bold uppercase flex items-center gap-1">
+                          <p role="status" className="text-[10px] font-mono text-emerald-700 font-bold uppercase flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             {stockForm.images.length} photo{stockForm.images.length === 1 ? '' : 's'} loaded
                           </p>
                           <button 
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                            onClick={() => {
                               setStockForm(prev => ({ ...prev, image: '', images: [] }));
+                              fileInputRef.current?.focus();
                             }}
-                            className="text-[9px] font-bold font-sans uppercase tracking-wider text-red-550 hover:text-red-700 transition-colors"
+                            className="relative min-h-6 text-[9px] font-bold font-sans uppercase tracking-wider text-red-700 hover:text-red-900 transition-colors"
                           >
                             Clear all
                           </button>
@@ -789,11 +801,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                           {stockForm.images.map((photo, index) => (
-                            <div key={`${photo}-${index}`} className="group relative aspect-square rounded-sm overflow-hidden border border-zinc-200 bg-zinc-100" onClick={(e) => e.stopPropagation()}>
+                            <div key={`${photo}-${index}`} className="group relative min-w-0 rounded-sm border border-zinc-200 bg-zinc-100">
                               <img 
                                 src={photo} 
                                 alt={`Watch upload ${index + 1}`} 
-                                className="w-full h-full object-contain p-1.5" 
+                                className="w-full aspect-square object-contain p-1.5"
                                 referrerPolicy="no-referrer"
                               />
                               {index === 0 && (
@@ -801,20 +813,28 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                                   Cover
                                 </span>
                               )}
-                              <div className="absolute inset-x-1 bottom-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex flex-wrap gap-0.5 transition-opacity pointer-fine:absolute inset-x-0.5 bottom-0.5 pointer-fine:opacity-0 any-pointer-coarse:static any-pointer-coarse:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100">
                                 {index !== 0 && (
                                   <button
                                     type="button"
-                                    onClick={() => setCoverImage(index)}
-                                    className="flex-1 bg-white/95 border border-zinc-200 text-[7.5px] font-mono uppercase text-zinc-800 rounded px-1 py-0.5 font-bold"
+                                    aria-label={`Set photo ${index + 1} as cover`}
+                                    onClick={() => {
+                                      setCoverImage(index);
+                                      fileInputRef.current?.focus();
+                                    }}
+                                    className="flex-auto min-h-6 bg-white/95 border border-zinc-200 text-[8px] font-mono uppercase text-zinc-800 rounded px-1 py-0.5 font-bold"
                                   >
                                     Cover
                                   </button>
                                 )}
                                 <button
                                   type="button"
-                                  onClick={() => removeStockImage(index)}
-                                  className="flex-1 bg-red-50/95 border border-red-200 text-[7.5px] font-mono uppercase text-red-700 rounded px-1 py-0.5 font-bold"
+                                  aria-label={`Remove photo ${index + 1}`}
+                                  onClick={() => {
+                                    removeStockImage(index);
+                                    fileInputRef.current?.focus();
+                                  }}
+                                  className="flex-auto min-h-6 bg-red-50/95 border border-red-200 text-[8px] font-mono uppercase text-red-700 rounded px-1 py-0.5 font-bold"
                                 >
                                   Remove
                                 </button>
@@ -823,7 +843,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                           ))}
                         </div>
 
-                        <p className="text-[9px] text-zinc-600 text-left">Click this box again to add more angles. Photos are resized automatically so the site loads faster.</p>
+                        <p className="text-[9px] text-zinc-600 text-left">Choose more files to add other angles. Photos are resized automatically so the site loads faster.</p>
                       </div>
                     ) : (
                       <div className="space-y-1.5 py-1">
@@ -842,9 +862,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                   {/* Fallback Manual Text Input */}
                   <div className="mt-3">
-                    <label className="block text-[9px] font-mono uppercase text-zinc-700 mb-1">Primary image URL / cover image</label>
+                    <label htmlFor="stock-image" className="block text-[9px] font-mono uppercase text-zinc-700 mb-1">Primary image URL / cover image</label>
                     <input 
                       type="text" 
+                      id="stock-image"
                       value={stockForm.image}
                       onChange={handlePrimaryImageUrlChange}
                       placeholder="https://example.com/watch-photo.jpg" 
@@ -855,9 +876,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Detailed Description</label>
+                  <label htmlFor="stock-description" className="block text-[10px] font-mono uppercase text-zinc-700 mb-1">Detailed Description</label>
                   <textarea 
-                    name="description" 
+                    id="stock-description"
+                    name="description"
                     rows={4}
                     value={stockForm.description}
                     onChange={handleStockInputChange}
@@ -1052,6 +1074,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       </span>
                       
                       <select
+                        aria-label={`Valuation status for ${val.brand} ${val.model}`}
                         value={val.status}
                         disabled={savingRecord === `valuation:${val.id}`}
                         onChange={(e) => updateValuationStatus(val.id, e.target.value, valuationNoteDrafts[val.id] ?? val.adminNotes ?? '')}
@@ -1090,33 +1113,41 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                     {/* ENLARGABLE HOROLOGY MEDIA FILE GRID (Satisfying section 3: "valuation request with photos") */}
                     <div className="space-y-4">
-                      <h5 className="font-serif text-[#C5A880] text-[10px] uppercase font-bold tracking-wider">High-Res Photograpic uploads ({Object.keys(val.photos).filter(k => !!val.photos[k]).length} uploads)</h5>
+                      <h5 className="font-serif text-[#C5A880] text-[10px] uppercase font-bold tracking-wider">Valuation photographs ({Object.keys(val.photos).filter(k => !!val.photos[k]).length} uploads)</h5>
                       <div className="grid grid-cols-3 gap-2">
                         {Object.entries(val.photos)
                           .filter(([, src]) => !!src)
-                          .map(([label, src]) => (
-                            <div 
-                              key={label} 
-                              onClick={() => setActivePhotoUrl(src)}
-                              className="aspect-square bg-zinc-100 rounded border border-zinc-200 overflow-hidden cursor-zoom-in relative group"
-                            >
-                              <img 
-                                src={src} 
-                                alt={label} 
-                                className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                                referrerPolicy="no-referrer"
-                              />
-                              <div className="absolute inset-0 bg-white/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <span className="text-[10px] bg-white/95 font-mono border border-zinc-200 px-1.5 py-0.5 rounded text-zinc-950 capitalize">{label}</span>
-                              </div>
-                            </div>
-                          ))}
+                          .map(([key, src]) => {
+                            const view = key === 'boxPapers' ? 'box and papers' : key;
+                            const label = `${val.brand} ${val.model} – ${view} photo`;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                aria-label={`Enlarge ${label}`}
+                                aria-haspopup="dialog"
+                                onClick={() => setActivePhoto({ src, label })}
+                                className="aspect-square bg-zinc-100 rounded border border-zinc-200 overflow-hidden cursor-zoom-in relative group"
+                              >
+                                <img
+                                  src={src}
+                                  alt={label}
+                                  className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                  referrerPolicy="no-referrer"
+                                />
+                                <span className="absolute inset-0 bg-white/40 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex items-center justify-center">
+                                  <span className="text-[10px] bg-white/95 font-mono border border-zinc-200 px-1.5 py-0.5 rounded text-zinc-950 capitalize">{view}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
                       </div>
 
                       {/* Admin Private appraisal thoughts */}
                       <div className="pt-2">
-                        <label className="block text-[10px] font-mono text-zinc-700 uppercase font-bold mb-1">Private Appraisal logs &amp; Dealer analysis</label>
+                        <label htmlFor={`valuation-notes-${val.id}`} className="block text-[10px] font-mono text-zinc-700 uppercase font-bold mb-1">Private Appraisal logs &amp; Dealer analysis</label>
                         <textarea
+                          id={`valuation-notes-${val.id}`}
                           placeholder="Log model serial lookup outcomes or dealer pricing bids..."
                           value={valuationNoteDrafts[val.id] ?? val.adminNotes ?? ''}
                           rows={2}
@@ -1284,21 +1315,22 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       </div>
 
       {/* Lightbox for Appraisal Photo Viewers */}
-      {activePhotoUrl && (
-        <div 
-          className="fixed inset-0 z-50 bg-white/95 flex items-center justify-center p-4 cursor-zoom-out"
-          onClick={() => setActivePhotoUrl(null)}
-        >
-          <img 
-            src={activePhotoUrl} 
-            alt="Asset inspection enlarger" 
-            className="max-w-full max-h-[90vh] object-contain border border-zinc-300"
-            referrerPolicy="no-referrer"
-          />
-          <div className="absolute top-4 right-4 text-zinc-950 text-xs font-mono uppercase tracking-widest bg-white/95 px-4 py-2 border border-zinc-300 rounded">
-            Click anywhere to exit inspection
-          </div>
-        </div>
+      {activePhoto && (
+        <Modal styleName="lightbox" title={activePhoto.label} close={() => setActivePhoto(null)}>
+          <button
+            type="button"
+            aria-label="Close valuation photograph"
+            className="min-h-0 flex-1 cursor-zoom-out"
+            onClick={() => setActivePhoto(null)}
+          >
+            <img
+              src={activePhoto.src}
+              alt={activePhoto.label}
+              className="w-full h-full object-contain"
+              referrerPolicy="no-referrer"
+            />
+          </button>
+        </Modal>
       )}
 
       {/* Custom Confirmation Dialog for Deleting Stock */}

@@ -92,13 +92,13 @@ export function routeFor(input: string): Route {
   if (
     path.split('/').length === 3 &&
     path.startsWith('/sell-your-watch/') &&
-    buyingBrands[path.split('/')[2]]
+    Object.hasOwn(buyingBrands, path.split('/')[2])
   )
     return { ...base, kind: 'sell', key: path.split('/')[2] };
   if (path === '/watch-guides') return { ...base, kind: 'guides' };
-  if (path.split('/').length === 3 && path.startsWith('/watch-guides/') && guides[path.split('/')[2]])
+  if (path.split('/').length === 3 && path.startsWith('/watch-guides/') && Object.hasOwn(guides, path.split('/')[2]))
     return { ...base, kind: 'guide', key: path.split('/')[2] };
-  if (path.split('/').length === 3 && path.startsWith('/policies/') && policies[path.split('/')[2]])
+  if (path.split('/').length === 3 && path.startsWith('/policies/') && Object.hasOwn(policies, path.split('/')[2]))
     return { ...base, kind: 'policy', key: path.split('/')[2] };
   const kinds: Record<string, string> = {
     '/contact': 'contact',

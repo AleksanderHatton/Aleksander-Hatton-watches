@@ -20,37 +20,36 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
   const [activeTab, setActiveTab] = useState<'orders' | 'valuations'>('orders');
   const [loading, setLoading] = useState(false);
 
-  // Data lists filtered by current customer email
+  // The server checks ownership and only returns the fields shown here.
   const [orders, setOrders] = useState<Order[]>([]);
   const [valuations, setValuations] = useState<ValuationRequest[]>([]);
   const [refreshSeed, setRefreshSeed] = useState(0);
 
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    const controller = new AbortController();
     const fetchUserData = async () => {
       setLoading(true);
       setFailed(false);
       try {
-        const clientEmail = session.user.email.toLowerCase().trim();
-
         const [allOrders, allValuations] = await Promise.all([
-          apiFetch<Order[]>('/api/orders'),
-          apiFetch<ValuationRequest[]>('/api/valuations'),
+          apiFetch<Order[]>('/api/orders', { signal: controller.signal }),
+          apiFetch<ValuationRequest[]>('/api/valuations', { signal: controller.signal }),
         ]);
 
-        setOrders(allOrders.filter((o: Order) => o.clientEmail.toLowerCase().trim() === clientEmail));
-        setValuations(
-          allValuations.filter((v: ValuationRequest) => v.email.toLowerCase().trim() === clientEmail),
-        );
-      } catch (err) {
-        setFailed(true);
+        if (controller.signal.aborted) return;
+        setOrders(allOrders);
+        setValuations(allValuations);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchUserData();
-  }, [session.user.email, refreshSeed]);
+    return () => controller.abort();
+  }, [session.user.id, session.user.email, refreshSeed]);
 
   const lists = { orders, valuations };
   const entries = lists[activeTab];
@@ -93,9 +92,9 @@ export default function ClientDashboard({ session, onLogout }: ClientDashboardPr
             const watch = 'watchDetails' in item ? item.watchDetails : item;
             return (
               <li key={item.id}>
-                <h3>
+                <h2 className="account-watch-title">
                   {watch?.brand} {watch?.model} {watch?.reference}
-                </h3>
+                </h2>
                 <p>
                   {new Date(item.createdAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })} ·{' '}
                   {'paymentStatus' in item ? item.paymentStatus : item.status}

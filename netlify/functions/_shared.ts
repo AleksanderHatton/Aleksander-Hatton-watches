@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 import { publicKeys, type ConditionDetails } from '../../src/shared/condition';
@@ -19,7 +20,8 @@ export function json(statusCode: number, body: unknown) {
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, Stripe-Signature',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       Vary: 'Origin',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
     },
     body: JSON.stringify(body),
   };
@@ -99,11 +101,18 @@ export class HttpError extends Error {
 export function requireBody(event: any) {
   if (!event.body) return {};
   // Cap request bodies at 100KB. Legitimate form submissions are tiny.
-  if (event.body.length > 100_000) {
+  if (typeof event.body !== 'string' || event.isBase64Encoded) {
+    throw new HttpError(400, 'Expected a JSON request.');
+  }
+  if (Buffer.byteLength(event.body, 'utf8') > 100_000) {
     throw new HttpError(413, 'Request body too large.');
   }
   try {
-    const parsed = JSON.parse(event.body);
+    const parsed = JSON.parse(event.body, (key, value) => {
+      // No application form needs object metadata, even in nested settings.
+      if (['__proto__', 'constructor', 'prototype'].includes(key.trim())) throw new Error('Invalid field');
+      return value;
+    });
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('not an object');
     }
@@ -136,15 +145,19 @@ export function orFilterValue(value: string) {
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 export function checkRateLimit(event: any, key: string, limit = 8, windowMs = 60_000): void {
-  const ip =
-    event.headers?.['x-nf-client-connection-ip'] ||
-    (event.headers?.['x-forwarded-for'] || '').split(',')[0].trim() ||
-    'unknown';
+  // Use only the connecting address supplied by Netlify. Do not trust
+  // client-supplied forwarding chains when the platform value is absent.
+  const address = event.headers?.['x-nf-client-connection-ip'];
+  const ip = typeof address === 'string' && isIP(address) ? address : 'unknown';
   const bucketKey = `${key}:${ip}`;
   const now = Date.now();
   const bucket = rateBuckets.get(bucketKey);
 
-  if (!bucket || now > bucket.resetAt) {
+  if (!bucket || now >= bucket.resetAt) {
+    // Bound the map even when every request is from a different address.
+    // Replace one old window instead of resetting everyone else's counters.
+    if (bucket) rateBuckets.delete(bucketKey);
+    if (rateBuckets.size >= 5000) rateBuckets.delete(rateBuckets.keys().next().value);
     rateBuckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
     return;
   }
@@ -152,8 +165,6 @@ export function checkRateLimit(event: any, key: string, limit = 8, windowMs = 60
   if (bucket.count > limit) {
     throw new HttpError(429, 'Too many requests. Please wait a minute and try again.');
   }
-  // Stop the map growing without bound on a long-lived instance.
-  if (rateBuckets.size > 5000) rateBuckets.clear();
 }
 
 export async function sendEmail(params: { subject: string; html: string; to?: string; replyTo?: string }) {
@@ -267,6 +278,38 @@ export function toValuation(row: any) {
   };
 }
 
+// Link guest history only to an exact, confirmed email. A record already
+// bound to another account never transfers on a matching contact address.
+export function historyFilter(user: { id: string; email?: string; email_confirmed_at?: string }, column: 'email' | 'client_email') {
+  const owner = 'user_id.eq.' + user.id;
+  const email = user.email?.trim().toLowerCase();
+  if (!user.email_confirmed_at || !email || !isValidEmail(email) || /["\\]/.test(email)) return owner;
+  return owner + ',and(user_id.is.null,' + column + '.eq.' + orFilterValue(email) + ')';
+}
+
+export function customerValuation(row: any) {
+  const { id, email, brand, model, reference, askingPrice, status, createdAt } = toValuation(row);
+  return { id, email, brand, model, reference, askingPrice, status, createdAt };
+}
+
+export function customerOrder(row: any) {
+  const { id, watchDetails, clientEmail, paymentStatus, paymentMethod, createdAt } = toOrder(row);
+  const { brand, model, reference, price } = watchDetails;
+  return { id, watchDetails: { brand, model, reference, price }, clientEmail, paymentStatus, paymentMethod, createdAt };
+}
+
+function valuationPhotos(photos: unknown) {
+  if (photos == null) return {};
+  if (typeof photos !== 'object' || Array.isArray(photos)) throw new HttpError(400, 'Invalid photographs.');
+  const keys = ['front', 'back', 'side', 'boxPapers', 'additional'];
+  const path = /^submissions\/\d{4}-(?:0[1-9]|1[0-2])\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.jpg$/i;
+  for (const [key, value] of Object.entries(photos)) {
+    if (!keys.includes(key) || typeof value !== 'string' || (value && !path.test(value)))
+      throw new HttpError(400, 'Please upload each valuation photograph using the form.');
+  }
+  return photos;
+}
+
 export function fromValuation(body: any, userId?: string | null) {
   return {
     user_id: userId || null,
@@ -286,7 +329,7 @@ export function fromValuation(body: any, userId?: string | null) {
     service_history: body.serviceHistory || '',
     asking_price: body.askingPrice || '',
     additional_details: body.additionalDetails || '',
-    photos: body.photos || {},
+    photos: valuationPhotos(body.photos),
     status: 'Pending Review',
     admin_notes: '',
   };

@@ -21,7 +21,7 @@ const production = {
 };
 
 // A POST consumes the invitation. Returning to the site never fulfils an order.
-export async function confirm(request: Request, services = production) {
+export async function confirm(request: Request, services = production, clientIp = '') {
   if (request.method !== 'POST') return empty(405);
   if (!reviewsEnabled() || new URL(request.url).origin !== DEFAULT_ORIGIN ||
       request.headers.get('origin') !== DEFAULT_ORIGIN ||
@@ -37,7 +37,7 @@ export async function confirm(request: Request, services = production) {
   } catch { return empty(400); }
   if (!validReturn(id, request.headers.get('cookie') || '')) return empty();
   try {
-    checkRateLimit({ headers: Object.fromEntries(request.headers) }, 'order-confirmation', 30);
+    checkRateLimit({ headers: { 'x-nf-client-connection-ip': clientIp } }, 'order-confirmation', 30);
   } catch { return empty(429); }
 
   try {
@@ -73,4 +73,4 @@ export async function confirm(request: Request, services = production) {
 }
 
 export default (request: Request, context: Context) =>
-  context.deploy.context === 'production' && context.deploy.published ? confirm(request) : empty(403);
+  context.deploy.context === 'production' && context.deploy.published ? confirm(request, production, context.ip) : empty(403);

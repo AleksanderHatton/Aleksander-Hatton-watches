@@ -108,10 +108,14 @@ test('three watch films and one lifestyle edit work independently of stock and h
   assert.equal(films.find((f) => f.file === 'heading-out')?.caption, '');
   for (const film of films) {
     assert(!('id' in film));
+    assert(hero.includes('aria-label="Show ' + film.name + '"'));
     for (const ext of ['mp4', 'webp']) {
       const file = '/media/' + film.file + '.' + ext;
       assert(existsSync('public' + file));
-      assert(hero.includes(file));
+      // Only the opening poster is loaded before interaction. All four
+      // films retain their own controls and play without a product link.
+      if (ext === 'mp4') assert(hero.includes(file));
+      else assert.equal(hero.includes('poster="' + file + '"'), film === films[0]);
     }
   }
   assert.equal(hero.match(/<a /g)?.length, 2);

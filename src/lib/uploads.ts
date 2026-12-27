@@ -81,7 +81,8 @@ export async function compressImageFile(file: File, options: CompressOptions = {
 }
 
 function createUploadId() {
-  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  if (!globalThis.crypto?.randomUUID) throw new Error('Please use an up-to-date browser over HTTPS to upload photos.');
+  return globalThis.crypto.randomUUID();
 }
 
 async function uploadWatchBlob(blob: Blob): Promise<string> {

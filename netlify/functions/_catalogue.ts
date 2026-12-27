@@ -25,15 +25,23 @@ export const robotsHeader = () =>
   process.env.CONTEXT && process.env.CONTEXT !== 'production' ? 'noindex, nofollow' : undefined;
 export async function allWatches(db = getServiceSupabase(), fields = PUBLIC_FIELDS, includeWithdrawn = false) {
   const rows: any[] = [];
-  for (let offset = 0; ; offset += 1000) {
+  // Ordered by UUID. A repeated range must not keep the function running,
+  // and a partial catalogue must never be published as a complete feed.
+  const pageSize = 1000;
+  const maxPages = 100;
+  for (let page = 0; page < maxPages; page++) {
+    const offset = page * pageSize;
     const stock = db.from('watches').select(fields);
     const query = includeWithdrawn ? stock : stock.or(publicStockFilter);
-    const { data, error } = await query.order('id').range(offset, offset + 999);
+    const { data, error } = await query.order('id').range(offset, offset + pageSize - 1);
     if (error) throw error;
-    rows.push(...(data || []));
-    if (!data || data.length < 1000) break;
+    if (!data?.length) return rows;
+    if (offset && (!('id' in data[0]) || String(data[0].id) <= rows[rows.length - 1].id))
+      throw new Error('Catalogue pagination did not advance.');
+    rows.push(...data);
+    if (data.length < pageSize) return rows;
   }
-  return rows;
+  throw new Error('Catalogue exceeded the full export page limit.');
 }
 export async function loadPage(input: string, db = getServiceSupabase()): Promise<PageData> {
   const route = routeFor(input);
@@ -77,7 +85,7 @@ export async function loadPage(input: string, db = getServiceSupabase()): Promis
       }
   }
   if (route.brand && !data.brands.some((b) => slug(b) === route.brand)) {
-    if (buyingBrands[route.brand]) {
+    if (Object.hasOwn(buyingBrands, route.brand)) {
       data.brands.push(buyingBrands[route.brand].name);
       data.noindex = true;
     } else {
