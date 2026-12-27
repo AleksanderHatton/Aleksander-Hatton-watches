@@ -120,8 +120,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       setNotifications(notificationData);
       setOverview(overviewData);
       return stockData;
-    } catch (err) {
-      console.error('Error fetching admin dashboard components:', err);
+    } catch {
+      console.error('Could not refresh the dealer dashboard.');
       showMsg('Failed to sync database logs. Check Supabase env vars and admin role.', 'error');
     } finally {
       setLoading(false);

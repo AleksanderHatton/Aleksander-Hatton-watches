@@ -89,7 +89,7 @@ export const handler = async () => {
       body,
     };
   } catch (error) {
-    console.error('Product feed unavailable', error);
+    console.error('Product feed unavailable.');
     return {
       statusCode: 503,
       headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' },

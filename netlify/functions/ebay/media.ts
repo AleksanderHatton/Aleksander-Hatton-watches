@@ -25,7 +25,7 @@ function mediaProblem(status: number, operation: string) {
   return new HttpError(502, 'eBay video API (' + operation + ') returned HTTP ' + status + '.');
 }
 export async function createVideo(token: string, title: string, size: number) {
-  const r = await fetch(mediaRoot(), { method: 'POST', signal: AbortSignal.timeout(30000),
+  const r = await fetch(mediaRoot(), { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ title: title.slice(0, 80), size, classification: ['ITEM'] }) });
   if (r.status !== 201) throw mediaProblem(r.status, 'create');
@@ -36,7 +36,7 @@ export async function createVideo(token: string, title: string, size: number) {
 }
 export async function getVideo(token: string, id: string) {
   if (!videoId(id)) throw new HttpError(400, 'Invalid eBay video ID.');
-  const r = await fetch(mediaRoot() + '/' + id, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(20000) });
+  const r = await fetch(mediaRoot() + '/' + id, { redirect: 'error', headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw mediaProblem(r.status, 'status check');
   return await r.json();
 }
@@ -47,7 +47,7 @@ export async function uploadVideo(token: string, id: string, clip: Blob) {
     const remaining = clip.slice(offset);
     const headers: Record<string,string> = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream', 'Content-Length': String(remaining.size) };
     if (offset) headers['Content-Range'] = 'bytes ' + offset + '-' + (clip.size - 1) + '/' + clip.size;
-    const r = await fetch(mediaRoot() + '/' + id + '/upload', { method: 'POST', headers, body: remaining, signal: AbortSignal.timeout(180000) });
+    const r = await fetch(mediaRoot() + '/' + id + '/upload', { method: 'POST', redirect: 'error', headers, body: remaining, signal: AbortSignal.timeout(180000) });
     if (r.ok) return;
     // A partially received upload can return the next expected byte range.
     const range = (r.headers.get('Content-Range') || '').match(/^bytes (\d+)-(\d+)\/(\d+)$/);

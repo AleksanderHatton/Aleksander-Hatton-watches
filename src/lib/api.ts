@@ -1,6 +1,10 @@
 import { supabase } from './supabase';
 
 export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+  const url = new URL(path, window.location.origin);
+  if (url.origin !== window.location.origin || !/^\/(api|\.netlify\/functions)\//.test(url.pathname)) {
+    throw new Error('Invalid shop API destination.');
+  }
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
 
@@ -10,8 +14,10 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
   }
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const response = await fetch(path, {
+  const response = await fetch(url, {
     ...options,
+    mode: 'same-origin',
+    redirect: 'error',
     headers,
   });
 

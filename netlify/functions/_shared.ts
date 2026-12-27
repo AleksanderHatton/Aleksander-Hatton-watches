@@ -5,23 +5,31 @@ import { publicKeys, type ConditionDetails } from '../../src/shared/condition';
 import { MAX_STOCK_IMAGES } from '../../src/shared/watch-options';
 import { CONTACT_EMAIL } from '../../src/lib/contact';
 
-// Only allow the live site (and localhost during dev) to call these functions.
-// Set SITE_URL in your environment. Falls back to '*' only if nothing is configured.
+// Same-origin clients need no CORS grant. Never fall back to a wildcard.
 function allowedOrigin() {
-  return process.env.SITE_URL || process.env.URL || '*';
+  try {
+    const site = new URL(process.env.SITE_URL || process.env.URL || '');
+    if (site.protocol === 'https:' && !site.username && !site.password) return site.origin;
+  } catch { /* Missing site configuration leaves cross-origin reads disabled. */ }
+  return undefined;
 }
 
 export function json(statusCode: number, body: unknown) {
+  const origin = allowedOrigin();
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': allowedOrigin(),
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, Stripe-Signature',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      ...(origin ? {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      } : {}),
       Vary: 'Origin',
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      'Referrer-Policy': 'no-referrer',
     },
     body: JSON.stringify(body),
   };
@@ -68,18 +76,26 @@ export function getServiceSupabase() {
 
 export async function getRequester(event: any, supabase = getServiceSupabase()) {
   const auth = event.headers?.authorization || event.headers?.Authorization || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!token) return { user: null, profile: null, isAdmin: false };
+  if (!auth) return { user: null, profile: null, isAdmin: false };
+  // A failed account check must not silently submit a signed-in request as a guest.
+  const token = typeof auth === 'string' && /^Bearer \S+$/i.test(auth) ? auth.slice(7) : '';
+  if (!token) throw new HttpError(401, 'Please sign in again.');
 
   const { data: userData, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !userData.user) return { user: null, profile: null, isAdmin: false };
+  if (userError || !userData?.user) {
+    if (userError?.status === 429 || (userError?.status ?? 0) >= 500) {
+      throw new HttpError(503, 'Account verification is temporarily unavailable.');
+    }
+    throw new HttpError(401, 'Please sign in again.');
+  }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('id, name, email, phone, role')
     .eq('id', userData.user.id)
     .maybeSingle();
 
+  if (profileError) throw new HttpError(503, 'Account details are temporarily unavailable.');
   const role = profile?.role || 'customer';
   return {
     user: userData.user,
@@ -100,6 +116,10 @@ export class HttpError extends Error {
 
 export function requireBody(event: any) {
   if (!event.body) return {};
+  const type = event.headers?.['content-type'] ?? event.headers?.['Content-Type'];
+  if (type !== undefined && String(type).split(';')[0].trim().toLowerCase() !== 'application/json') {
+    throw new HttpError(415, 'Expected an application/json request.');
+  }
   // Cap request bodies at 100KB. Legitimate form submissions are tiny.
   if (typeof event.body !== 'string' || event.isBase64Encoded) {
     throw new HttpError(400, 'Expected a JSON request.');
@@ -122,12 +142,11 @@ export function requireBody(event: any) {
   }
 }
 
-// Convert any thrown error into a safe response. Internal errors (Supabase,
-// Stripe, etc) are logged but never echoed back to the browser, so table
-// names and SQL details stay out of responses.
+// Provider errors can contain contact details, tokens or signed URLs. Keep
+// the diagnostic event, without passing its payload to logs or the browser.
 export function errorResponse(err: any) {
   if (err instanceof HttpError) return json(err.statusCode, { error: err.message });
-  console.error(err);
+  console.error('Application request failed.');
   return json(500, { error: 'Server error. Please try again shortly.' });
 }
 
@@ -186,8 +205,8 @@ export async function sendEmail(params: { subject: string; html: string; to?: st
     html: params.html,
     replyTo: params.replyTo,
   });
-  if(result.error) console.error('Email notification failed:', result.error.message);
-  } catch (error) { console.error('Email notification failed:', error); }
+  if (result.error) console.error('Email notification declined.');
+  } catch { console.error('Email notification failed.'); }
 }
 
 export function toWatch(row: any) {

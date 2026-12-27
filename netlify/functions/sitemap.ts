@@ -88,7 +88,7 @@ export const handler = async (event: any = {}) => {
       body,
     };
   } catch (error) {
-    console.error('Sitemap unavailable', error);
+    console.error('Sitemap unavailable.');
     return {
       statusCode: 503,
       headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' },

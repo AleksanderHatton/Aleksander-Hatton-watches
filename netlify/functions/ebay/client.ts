@@ -1,3 +1,4 @@
+import { DEFAULT_ORIGIN } from '../../../src/shared/catalogue';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { XMLBuilder, XMLParser, XMLValidator } from 'fast-xml-parser';
 import { HttpError, escapeHtml } from '../_shared';
@@ -14,6 +15,13 @@ export function equal(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 export function environment() { return process.env.EBAY_ENVIRONMENT === 'sandbox' ? 'sandbox' : 'production'; }
+// Scheduled workers carry signed requests. The production site is the only
+// receiver. Normalise trailing slashes, never follow an HTTP redirect.
+export function workerOrigin() {
+  const site = (process.env.SITE_URL || process.env.URL || '').replace(/\/+$/, '');
+  if (site !== DEFAULT_ORIGIN) throw new Error('A canonical HTTPS worker origin is required.');
+  return site;
+}
 export function config() {
   const sandbox = environment() === 'sandbox';
   if (!sandbox && process.env.CONTEXT && !['production', 'dev'].includes(process.env.CONTEXT)) throw new HttpError(503, 'Production eBay actions are disabled in deploy previews and branch deploys.');
@@ -44,7 +52,7 @@ export const sellerScopes = baseScope + ' ' + mediaScope;
 export async function exchangeToken(params: Record<string, string>) {
   const c = config();
   const r = await fetch(`${c.api}/identity/v1/oauth2/token`, {
-    method: 'POST', signal: AbortSignal.timeout(15000),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
     headers: { Authorization: `Basic ${Buffer.from(`${c.clientId}:${c.secret}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(params),
   });
@@ -86,7 +94,7 @@ export function parseTradingResponse(text: string, call: string) {
 export async function trading(token: string, call: string, body: string) {
   const c = config();
   const r = await fetch(`${c.api}/ws/api.dll`, {
-    method: 'POST', signal: AbortSignal.timeout(18000),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(18000),
     headers: { 'Content-Type': 'text/xml; charset=utf-8', 'X-EBAY-API-CALL-NAME': call, 'X-EBAY-API-SITEID': '3', 'X-EBAY-API-COMPATIBILITY-LEVEL': '1487', 'X-EBAY-API-IAF-TOKEN': token },
     body: `<?xml version="1.0" encoding="utf-8"?><${call}Request xmlns="urn:ebay:apis:eBLBaseComponents"><ErrorLanguage>en_GB</ErrorLanguage><WarningLevel>High</WarningLevel>${call === 'GetItem' ? '<DetailLevel>ReturnAll</DetailLevel>' : ''}${body}</${call}Request>`,
   });

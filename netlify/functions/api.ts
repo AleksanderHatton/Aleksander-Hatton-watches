@@ -36,9 +36,10 @@ function getRoute(event: any) {
 
 async function createNotification(supabase: any, title: string, message: string, type = 'info') {
   try {
-    await supabase.from('notifications').insert({ title, message, type });
-  } catch (err) {
-    console.warn('Notification insert skipped:', err);
+    const { error } = await supabase.from('notifications').insert({ title, message, type });
+    if (error) console.warn('Notification insert declined.');
+  } catch {
+    console.warn('Notification insert skipped.');
   }
 }
 
@@ -73,11 +74,7 @@ async function ensureUploadBucket(supabase: any, kind: 'watch' | 'valuation') {
   // invocations race to create the same bucket, one can legitimately report that
   // it already exists. Treat that as success and continue.
   if (createError && !/already exists|duplicate/i.test(String(createError.message || ''))) {
-    console.error('Upload bucket setup failed:', {
-      bucket: config.name,
-      getError: getError?.message,
-      createError: createError.message,
-    });
+    console.error('Upload bucket setup failed.');
     throw new HttpError(503, 'Photo storage is not available yet. Please try again in a moment.');
   }
 
@@ -125,11 +122,7 @@ export const handler = async (event: any) => {
       const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(path);
 
       if (error || !data?.token) {
-        console.error('Could not create signed upload URL:', {
-          bucket,
-          path,
-          message: error?.message || 'No upload token returned',
-        });
+        console.error('Could not create signed upload URL.');
         throw new HttpError(502, 'Photo upload could not be started. Please try again.');
       }
 
@@ -218,7 +211,7 @@ export const handler = async (event: any) => {
               .from('valuation-photos')
               .createSignedUrl(photo, 3600);
             if (signedError) {
-              console.warn('Could not sign valuation photo:', signedError.message);
+              console.warn('Could not sign valuation photo.');
               return [key, ''];
             }
             return [key, signedData.signedUrl];

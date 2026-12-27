@@ -8,6 +8,16 @@ interface AuthModalProps {
   onSuccess: (session: { role: 'customer' | 'dealer'; user: any }) => void;
 }
 
+// Display only fixed guidance. Provider responses can contain internal details.
+function authMessage(error: { code?: string; status?: number }, login: boolean) {
+  if (error.status === 429) return 'Please wait a few minutes before trying again.';
+  if (error.status && error.status >= 500) return 'Accounts are temporarily unavailable. Please try again shortly.';
+  if (error.code === 'weak_password') return 'Please choose a longer, unique password.';
+  if (error.code === 'email_address_invalid') return 'Please check your email address.';
+  if (login) return 'Check your email and password, and confirm your account using the link sent to your email.';
+  return 'Couldn’t create an account. Check your details or sign in if you already have an account.';
+}
+
 export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [loading, setLoading] = useState(false);
@@ -36,7 +46,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         });
 
         if (authError) {
-          setError(authError.message || 'Authentication failed. Please check credentials.');
+          setError(authMessage(authError, true));
           setLoading(false);
           return;
         }
@@ -76,7 +86,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
         });
 
         if (registerError) {
-          setError(registerError.message || 'Registration failed.');
+          setError(authMessage(registerError, false));
           setLoading(false);
           return;
         }
@@ -97,15 +107,15 @@ export default function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps
           setLoading(false);
         }
       }
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || 'Couldn’t connect. Please try again.');
+    } catch {
+      setError('Couldn’t connect. Please try again.');
       setLoading(false);
     }
   };
 
   const handleTabSwitch = (newTab: 'login' | 'register') => {
     setTab(newTab);
+    setPassword('');
     setError('');
     setSuccess('');
   };

@@ -22,7 +22,7 @@ export const storefrontHeaders = {
     "img-src 'self' https: data: blob:", "media-src 'self' blob: https://*.supabase.co",
     "connect-src 'self' blob: data: https://*.supabase.co https://*.stripe.com",
     "worker-src 'self' blob:", "frame-src https://*.stripe.com https://*.link.com",
-    "object-src 'none'", "base-uri 'self'", "form-action 'self' https://*.stripe.com", "frame-ancestors 'none'",
+    "object-src 'none'", "base-uri 'none'", "form-action 'self' https://*.stripe.com", "frame-ancestors 'none'",
   ].join('; '),
 };
 
@@ -31,6 +31,8 @@ export function confirmationHeaders() {
   return {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'private, no-store',
+    'Strict-Transport-Security': storefrontHeaders['Strict-Transport-Security'],
+    'Permissions-Policy': storefrontHeaders['Permissions-Policy'],
     'X-Robots-Tag': 'noindex, nofollow',
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
@@ -117,8 +119,8 @@ export const handler = async (event: any) => {
     let data;
     try {
       data = await loadPage(input);
-    } catch (e) {
-      console.error('Public catalogue unavailable', e);
+    } catch {
+      console.error('Public catalogue unavailable.');
       data = emptyPage(input);
       data.origin = origin();
       data.status = 503;
@@ -135,14 +137,13 @@ export const handler = async (event: any) => {
       },
       body: event.httpMethod === 'HEAD' ? '' : body,
     };
-  } catch (e) {
-    console.error(e);
+  } catch {
+    console.error('Storefront rendering unavailable.');
     return {
       statusCode: 503,
       headers: {
+        ...storefrontHeaders,
         'Retry-After': '60',
-        'Cache-Control': 'no-store',
-        'Content-Type': 'text/html; charset=utf-8',
       },
       body: '<h1>Temporarily unavailable</h1><p>Please try again shortly.</p>',
     };

@@ -230,6 +230,7 @@ export default function ReportPage({ id }: { id: string }) {
       } = await supabase.auth.getSession();
       if (!alive) return;
       const response = await fetch('/api/condition/' + id, {
+          mode: 'same-origin', redirect: 'error',
         cache: 'no-store',
         headers: session ? { Authorization: 'Bearer ' + session.access_token } : {},
       });

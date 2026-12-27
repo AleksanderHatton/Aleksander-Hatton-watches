@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 import {randomBytes} from 'node:crypto';
-import {checkRateLimit,clampText,errorResponse,getRequester,getServiceSupabase,isHoneypotTripped,isValidEmail,json,requireBody} from './_shared';
+import {checkRateLimit,clampText,HttpError,getRequester,getServiceSupabase,isHoneypotTripped,isValidEmail,json,requireBody} from './_shared';
 import {origin} from './_catalogue';
 import {checkoutReturn, liveSession, returnCookie, reviewsEnabled} from './lib/checkout-return';
 import {pauseForCheckout} from './ebay/sync';
@@ -18,7 +18,7 @@ export const handler=async(event:any)=>{
   if(result.error){if(/no longer available/i.test(result.error.message))return json(409,{error:'This watch is reserved or sold. Please refresh the listing.'});throw result.error;}
   const{watch,order}=result.data;orderId=order.id;
   await pauseForCheckout(db,watch.id);
-  stripe=new Stripe(process.env.STRIPE_SECRET_KEY);
+  stripe=new Stripe(process.env.STRIPE_SECRET_KEY, { timeout: 5000, maxNetworkRetries: 1 });
   const checkoutImage=[...(watch.images||[]),watch.image].find((x:any)=>typeof x==='string'&&/^https:\/\//.test(x));
   // Older checkout forms did not include the data-sharing notice.
   const reviews = reviewsEnabled() && body.reviewNotice === 'gcr-v1' && event.headers?.origin === origin();
@@ -36,9 +36,28 @@ export const handler=async(event:any)=>{
  }catch(e:any){
   // An ambiguous Stripe network error must keep the hold: a payable session may
   // exist. Expire a known session before releasing; never blindly restock it.
-  if(db&&orderId){let safeToRelease=!stripe; if(session&&stripe){try{await stripe.checkout.sessions.expire(session.id);safeToRelease=true;}catch{safeToRelease=false;}}else if(stripe){safeToRelease=['StripeInvalidRequestError','StripeAuthenticationError','StripePermissionError'].includes(e?.type);}
-   if(safeToRelease){const r=await db.rpc('release_watch_checkout',{p_order:orderId,p_session:session?.id||null});if(r.error)console.error('Reservation release failed',r.error.message);}else console.error('Checkout reservation needs reconciliation for order',orderId);
+  if (db && orderId) {
+    let safeToRelease = !stripe;
+    if (session && stripe) {
+      try {
+        const expired = await stripe.checkout.sessions.expire(session.id, {}, { timeout: 4000, maxNetworkRetries: 0 });
+        safeToRelease = expired.id === session.id && expired.status === 'expired' && expired.payment_status === 'unpaid';
+      } catch { safeToRelease = false; }
+    } else if (stripe) {
+      safeToRelease = ['StripeInvalidRequestError', 'StripeAuthenticationError', 'StripePermissionError'].includes(e?.type);
+    }
+    if (safeToRelease) {
+      try {
+        const release = await db.rpc('release_watch_checkout', { p_order: orderId, p_session: session?.id || null });
+        if (release.error) console.error('Checkout reservation release failed');
+      } catch { console.error('Checkout reservation release failed'); }
+    } else console.error('Checkout reservation needs reconciliation');
   }
-  return errorResponse(e);
+  // Only local validation messages are suitable for the checkout form.
+  if (e instanceof HttpError && !orderId) return json(e.statusCode, { error: e.message });
+  if (e instanceof HttpError && e.statusCode === 409)
+    return json(409, { error: 'We could not confirm availability. Please refresh the listing.' });
+  console.error('Could not start checkout');
+  return json(500, { error: 'Checkout is unavailable. Please try again shortly or contact us.' });
  }
 };

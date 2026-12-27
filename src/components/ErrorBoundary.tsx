@@ -17,8 +17,8 @@ export default class ErrorBoundary extends React.Component<Props, State> {
     return { hasError: true };
   }
 
-  componentDidCatch(error: unknown, info: unknown) {
-    console.error('Unhandled UI error:', error, info);
+  componentDidCatch() {
+    console.error('Could not render the page.');
   }
 
   render() {

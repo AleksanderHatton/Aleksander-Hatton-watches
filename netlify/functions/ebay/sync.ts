@@ -267,7 +267,7 @@ export async function runSync(db: any) {
     while (next < pending.length) {
       const row = pending[next++];
       try { await syncWatch(db, row.watch_id); results.push({ id: row.watch_id, ok: true }); }
-      catch (e) { results.push({ id: row.watch_id, ok: false }); console.error('eBay sync needs attention', row.watch_id, e instanceof HttpError ? e.message : 'Database or network error'); }
+      catch { results.push({ id: row.watch_id, ok: false }); console.error('eBay sync needs attention.'); }
     }
   }));
   return results;

@@ -9,6 +9,20 @@ This archive updates the existing Vite + Netlify + Supabase website. It does not
 3. For an existing business database, do **not** recreate it or import demo data. The upgrade preserves watch IDs, photos, orders and enquiries.
 4. For a brand-new project only, run `supabase/schema.sql`, then `supabase/storage-setup.sql`, then `supabase/google-search-upgrade.sql`.
 
+### Final access controls
+
+After installing the required inventory, condition report and any eBay Storage policies,
+apply `supabase/valuation-privacy.sql` and then `supabase/auth-function-access.sql`.
+Keep `ahw_policy` outside the Data API exposed schemas. Existing policies keep their
+function references when the administrator check moves. New policies should refer to
+`ahw_policy.is_admin()`. On an upgraded project, avoid replaying the old setup or
+recursion scripts. For a later feature upgrade, update any references in new policy
+definitions to the private name before applying them.
+
+Run `npm ci`, `npm audit` and `npm run check` before release. The database and
+payment tests use local fixtures. After deployment verify the catalogue and check
+the Supabase Security Advisor. Keep publishing locked until a build has been reviewed.
+
 The upgrade adds optional specifications, modification dates and checkout reservations; prevents customers promoting themselves to admin; and makes payment/stock updates atomic. Re-running the upgrade is supported. Do not run the old base schema after the upgrade: it recreates old policies.
 
 Before switching payment code, pause checkout briefly and expire outstanding old open Checkout Sessions in Stripe. The old implementation did not reserve watches. Investigate any completed but unpaid sessions before switching; don't release a watch awaiting a delayed payment. This prevents old payment sessions colliding with the new reservation system. Fulfil already-paid orders as normal.

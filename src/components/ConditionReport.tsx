@@ -51,6 +51,7 @@ export function RequestForm({ id, watch, onGranted }: { id: string; watch?: Watc
         const fields = new FormData(e.currentTarget);
         try {
           const response = await fetch('/api/condition/' + id, {
+            mode: 'same-origin', redirect: 'error',
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: fields.get('email'), company: fields.get('company') }),
