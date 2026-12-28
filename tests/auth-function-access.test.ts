@@ -145,3 +145,89 @@ test('function ACLs preserve signup and existing storefront, account and Storage
                  set role authenticated; set request.jwt.claim.sub='${staff}'`);
   assert.deepEqual(await visible(), {watches:2, profiles:2, orders:2});
 });
+
+test('verified staff TOTP gates privileged RLS only, preserving ownership and worker access', async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await setup(db);
+  await db.exec(await sql('auth-function-access'));
+  await db.exec(`
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select nullif(current_setting('request.jwt.claims',true),'')::jsonb
+    $$;
+    create table auth.mfa_factors(user_id uuid, factor_type text, status text);
+    alter table auth.mfa_factors enable row level security;
+    alter role service_role bypassrls;
+    grant usage on schema public to service_role;
+    grant select on public.watches, public.orders, public.profiles to service_role;
+    grant update on public.watches, public.profiles to authenticated;
+    insert into auth.users values
+      ('${customer}', 'buyer@example.test','{}'),
+      ('${staff}', 'staff@example.test','{}');
+    update public.profiles set role='dealer' where id='${staff}';
+    insert into public.orders(user_id) values ('${customer}'), ('${staff}');
+    insert into auth.mfa_factors values
+      ('${customer}', 'totp', 'verified'), ('${staff}', 'totp', 'unverified'),
+      ('${staff}', 'phone', 'verified');
+  `);
+  const migration = await sql('dealer-mfa');
+  const rollback = migration.replace('restore_previous constant boolean := false;',
+                                     'restore_previous constant boolean := true;');
+  assert.notEqual(migration, rollback);
+  const helper = async () => (await db.query(`
+    select oid, proowner, proacl::text, proconfig, prosecdef, provolatile
+    from pg_proc where oid='ahw_policy.is_admin()'::regprocedure
+  `)).rows;
+  const before = await helper();
+  await db.exec(migration);
+  await db.exec(migration);
+  assert.deepEqual(await helper(), before);
+
+  const access = async () => (await db.query(`
+    select (select count(*)::int from public.watches) watches,
+           (select count(*)::int from public.profiles) profiles,
+           (select count(*)::int from public.orders) orders
+  `)).rows[0];
+  const elevated = {watches:2, profiles:2, orders:2};
+  const own = {watches:1, profiles:1, orders:1};
+  const setStaff = `set role authenticated; set request.jwt.claim.sub='${staff}'`;
+  await db.exec(setStaff);
+  assert.deepEqual(await access(), elevated); // Only the other account has verified TOTP.
+  await db.exec(`set request.jwt.claims='{"aal":"aal1"}'`);
+  assert.deepEqual(await access(), elevated);
+  await db.exec(`reset role; insert into auth.mfa_factors values ('${staff}','totp','verified'); ${setStaff}`);
+  assert.deepEqual(await access(), own);
+  await db.exec(`set request.jwt.claims='{}'`);
+  assert.deepEqual(await access(), own); // Missing assurance must fail closed for opted-in staff.
+  assert.equal((await db.query("update public.watches set price=200 returning id")).rows.length,0);
+  assert.equal((await db.query("update public.profiles set name='Fixture' returning id")).rows.length,1);
+  const addClip = `insert into storage.objects values ('condition-videos','clips/${staff}.mp4')`;
+  await assert.rejects(db.query(addClip), /row-level security/);
+
+  await db.exec(`set request.jwt.claims='{"aal":"aal2"}'`);
+  assert.deepEqual(await access(), elevated);
+  await db.exec(addClip);
+  assert.equal((await db.query("update public.watches set price=200 returning id")).rows.length,2);
+  await db.exec(`set request.jwt.claim.sub='${customer}'`);
+  assert.deepEqual(await access(), own); // AAL2 never promotes a customer.
+  await db.exec(`reset role; set request.jwt.claim.sub=''; set request.jwt.claims='{}'; set role anon`);
+  assert.deepEqual(await access(), {watches:1, profiles:0, orders:0});
+  await db.exec('reset role; set role service_role');
+  assert.deepEqual(await access(), elevated);
+
+  await db.exec(`reset role; update public.profiles set role='admin' where id='${staff}'; ${setStaff}`);
+  assert.deepEqual(await access(), own);
+  await db.exec(`set request.jwt.claims='{"aal":"aal2"}'`);
+  assert.deepEqual(await access(), elevated);
+  await db.exec(`set request.jwt.claims='{"aal":"aal1"}'; reset role`);
+  await db.exec(rollback);
+  await db.exec(setStaff);
+  assert.deepEqual(await access(), elevated);
+  await db.exec('reset role');
+  assert.deepEqual(await helper(), before);
+  await db.exec(migration);
+  await db.exec(setStaff);
+  assert.deepEqual(await access(), own);
+  await db.exec(`reset role; delete from auth.mfa_factors where user_id='${staff}'; ${setStaff}`);
+  assert.deepEqual(await access(), elevated);
+});

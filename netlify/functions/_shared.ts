@@ -97,10 +97,18 @@ export async function getRequester(event: any, supabase = getServiceSupabase()) 
 
   if (profileError) throw new HttpError(503, 'Account details are temporarily unavailable.');
   const role = profile?.role || 'customer';
+  const isAdmin = role === 'admin' || role === 'dealer';
+  // This API uses a server role, so enforce the same opt-in rule as the
+  // database. Only trust factors returned by Auth for this exact bearer token.
+  if (isAdmin && userData.user.factors?.some(f => f.factor_type === 'totp' && f.status === 'verified')) {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (error) throw new HttpError(503, 'Account verification is temporarily unavailable.');
+    if (data?.currentLevel !== 'aal2') throw new HttpError(403, 'Open your account and enter your authenticator code.');
+  }
   return {
     user: userData.user,
     profile,
-    isAdmin: role === 'admin' || role === 'dealer',
+    isAdmin,
   };
 }
 

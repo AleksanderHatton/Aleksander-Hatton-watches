@@ -20,7 +20,7 @@ export const storefrontHeaders = {
   'Content-Security-Policy': [
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data: blob:", "media-src 'self' blob: https://*.supabase.co",
-    "connect-src 'self' blob: data: https://*.supabase.co https://*.stripe.com",
+    "connect-src 'self' blob: data: https://api.pwnedpasswords.com https://*.supabase.co https://*.stripe.com",
     "worker-src 'self' blob:", "frame-src https://*.stripe.com https://*.link.com",
     "object-src 'none'", "base-uri 'none'", "form-action 'self' https://*.stripe.com", "frame-ancestors 'none'",
   ].join('; '),

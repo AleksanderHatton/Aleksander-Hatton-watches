@@ -176,6 +176,7 @@ export const policies: Record<string, { title: string; paragraphs: string[] }> =
   privacy: {
     title: 'Privacy',
     paragraphs: [
+      'When you create an account, your browser checks your chosen password against Pwned Passwords. The service receives the first five characters of a password hash and your network address. Your browser compares the results locally. The check sends no password, full hash, name or email address to that service.',
       'We use the contact details, watch information, photographs and order details you provide to respond to enquiries, assess watches, manage accounts and fulfil purchases. We do not add you to a marketing list just because you submit an enquiry.',
       'When you request a condition report, we record your email address, the watch and the time of the request. A cookie gives this browser access to that report for one hour. We do not subscribe you to marketing or send a sign-in email.',
       'Our hosting, database, payment and email providers process information necessary to deliver these services. Customer valuation photographs are stored privately; catalogue photographs are public. Stripe handles payment information.',

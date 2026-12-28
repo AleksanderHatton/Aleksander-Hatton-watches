@@ -10,7 +10,7 @@ const ReportPage = React.lazy(() => import('./components/ReportPage'));
 const ValuationForm = React.lazy(() => import('./components/ValuationForm'));
 const CheckoutModal = React.lazy(() => import('./components/CheckoutModal'));
 const AuthModal = React.lazy(() => import('./components/AuthModal'));
-const AdminDashboard = React.lazy(() => import('./components/AdminDashboard'));
+const DealerAccess = React.lazy(() => import('./components/DealerAccess'));
 const ClientDashboard = React.lazy(() => import('./components/ClientDashboard'));
 function initialData(): PageData | null {
   try {
@@ -236,7 +236,7 @@ export default function App() {
   ) : (
     <Suspense fallback={<p>Loading your dashboard…</p>}>
       {session.role === 'dealer' ? (
-        <AdminDashboard onLogout={logout} />
+        <DealerAccess key={session.user.id} onLogout={logout} />
       ) : (
         <ClientDashboard
           key={session.user.id}

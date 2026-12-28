@@ -17,11 +17,12 @@ import EbaySettings, { EbayData, EbayWatchFields, emptyEbayForm, ebayPayload, fo
 
 interface AdminDashboardProps {
   onLogout: () => void;
+  security?: React.ReactNode;
 }
 
 const MAX_STOCK_UPLOAD_MB = 12;
 
-export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
+export default function AdminDashboard({ onLogout, security }: AdminDashboardProps) {
   const [stock, setStock] = useState<Watch[]>([]);
   const [ebayData, setEbayData] = useState<EbayData>({ ready: false, configured: false, listings: [] });
   const [ebayForm, setEbayForm] = useState(emptyEbayForm);
@@ -490,7 +491,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center flex-wrap gap-3">
+          {security}
           <button
             onClick={fetchData}
             title="Reload database logs"

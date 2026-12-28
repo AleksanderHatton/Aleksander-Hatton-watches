@@ -141,3 +141,19 @@ Useful official references:
 - https://docs.stripe.com/checkout/fulfillment
 - https://docs.netlify.com/build/configure-builds/file-based-configuration/
 - https://www.gov.uk/accepting-returns-and-giving-refunds
+
+### Dealer sign-in and registration
+
+After deploying the authenticator setup, challenge and API checks together, apply
+`supabase/dealer-mfa.sql` after the other policies. Existing staff keep their
+current sign-in until they confirm a time-based code under **Account → Set up
+authenticator**. From then on, dealer access requires a verified second factor.
+Have the owner confirm a recovery option before setup. If a device is lost,
+the project owner should verify the account holder before using the provider's
+factor recovery tools. Keep the challenge available on any future rollback
+while staff have verified factors.
+
+The registration form uses Pwned Passwords range requests after submission.
+Keep the range host in the connection policy only. The browser compares the
+returned candidates locally. This check covers the shop form. The provider's
+separate password policy still governs direct Auth requests.
